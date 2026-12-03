@@ -958,6 +958,7 @@
 
 .questions-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
 
@@ -1047,6 +1048,7 @@
    the hand-aligned spacing survives, dark like assets/css/lab.css's own
    .lab-code so a code block reads as one consistent "this is source
    data" treatment sitewide rather than inventing a second style. */
+.question-problem pre,
 .question-example pre {
   margin: 0 0 0.6rem;
   padding: 0.9rem;
@@ -1059,6 +1061,24 @@
   line-height: 1.55;
 }
 
+.question-example table {
+  display: block;
+  max-width: 100%;
+  margin: 0 0 0.6rem;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.question-example th,
+.question-example td {
+  padding: 0.3rem 0.7rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.question-problem pre code,
 .question-example pre code {
   padding: 0;
   background: none;
