@@ -159,3 +159,433 @@
   links:
     - text: "LeetCode 42 - Trapping Rain Water (exact algorithm match)"
       url: "https://leetcode.com/problems/trapping-rain-water/"
+
+- company: "Wells Fargo"
+  round: "HackerRank"
+  techstack: ["Java", "DSA", "Loops", "Modulo"]
+  question: "FizzBuzz"
+  problem: |
+    Write a program that prints the numbers from `1` to `n`, one per line, with these substitutions:
+
+    - If the number is divisible by **3**, print `Fizz` instead of the number.
+    - If the number is divisible by **5**, print `Buzz` instead of the number.
+    - If the number is divisible by **both 3 and 5**, print `FizzBuzz` instead of the number.
+    - Otherwise, print the number itself.
+
+    The version solved in the session used `n = 100`, printing to standard output.
+  example: |
+    Input: `n = 15`
+
+    Output:
+
+    ```text
+    1
+    2
+    Fizz
+    4
+    Buzz
+    Fizz
+    7
+    8
+    Fizz
+    Buzz
+    11
+    Fizz
+    13
+    14
+    FizzBuzz
+    ```
+  note: |
+    Difficulty: Easy. Edge cases to consider: `n = 1` (no substitutions), numbers divisible by both 3 and 5 (15, 30, 45), and large `n` (use efficient printing).
+  links:
+    - text: "HackerRank - FizzBuzz (Java)"
+      url: "https://www.hackerrank.com/challenges/fizzbuzz/problem"
+    - text: "LeetCode 412 - Fizz Buzz"
+      url: "https://leetcode.com/problems/fizz-buzz/"
+
+- company: "Wells Fargo"
+  round: "HackerRank"
+  techstack: ["Java", "DSA", "Hash Table", "Array"]
+  question: "Message Delivery System"
+  problem: |
+    A messaging app needs to prevent sending duplicate messages. If a message with the **same text** was already **delivered** in the last `k` seconds, the new one is considered a **duplicate** and is dropped.
+
+    Given a list of messages with their arrival times, return whether each message should be delivered (`true`) or marked as a duplicate (`false`).
+
+    ```java
+    public static List<String> getMessageStatus(List<Integer> timestamps, List<String> messages, int k)
+    ```
+
+    - `timestamps`: arrival time of each message (non-decreasing order, assumed)
+    - `messages`: text of each message
+    - `k`: the duplicate window in seconds
+    - Returns a list of `"true"` / `"false"`, one entry per message
+  example: |
+    ```text
+    n          = 6
+    timestamps = [1, 4, 5, 9, 10, 14]
+    messages   = ["hello", "bye", "bye", "bye", "bye", "hello"]
+    k          = 5
+    ```
+
+    | Timestamp | Message | Last matching message delivered | Delivered |
+    |-----------|---------|---------------------------------|-----------|
+    | 1  | hello | -  | true  |
+    | 4  | bye   | -  | true  |
+    | 5  | bye   | 4  | false |
+    | 9  | bye   | 4  | false |
+    | 10 | bye   | 4  | true  |
+    | 14 | hello | 1  | true  |
+
+    Output: `["true", "true", "false", "false", "true", "true"]`
+
+    What the example clarifies:
+
+    - At `t = 9` the gap to the last **delivered** `bye` (t = 4) is 5, and the message is still dropped. At `t = 10` the gap is 6, and it is delivered. So the window boundary is inclusive.
+    - A dropped message does not count as "delivered", so it does not move the window.
+
+    More samples to test with:
+
+    ```text
+    All distinct:   timestamps = [1, 2, 3]       messages = ["a", "b", "c"]       k = 10  ->  [true, true, true]
+    Same text:      timestamps = [1, 2, 3, 4]    messages = ["x", "x", "x", "x"]  k = 10  ->  [true, false, false, false]
+    Small window:   timestamps = [1, 1, 2, 3]    messages = ["x", "x", "x", "x"]  k = 1   ->  [true, false, false, true]
+    ```
+  note: |
+    Difficulty: Easy to Medium. Statement reconstructed from screenshots. Edge cases to consider: several messages with the same timestamp, `k = 0`, the same text arriving again after the window expires, and large `n` (expect O(n) or O(n log n)).
+  links:
+    - text: "LeetCode 359 - Logger Rate Limiter (very close equivalent)"
+      url: "https://leetcode.com/problems/logger-rate-limiter/"
+
+- company: "Wells Fargo"
+  round: "HackerRank"
+  techstack: ["Java", "DSA", "Array", "Sorting", "Binary Search", "Intervals"]
+  question: "Team Formation 3"
+  problem: |
+    Given `n` employees, the time when the `i`th employee starts working is `startTime[i]` and the time when they finish is `endTime[i]`.
+
+    The `i`th employee can **interact** with the `j`th employee if their working hours **overlap**.
+
+    A team can only be formed if **at least one employee of the team can interact with all other team members**. Determine the **maximum size** of such a team.
+
+    ```java
+    public static int getMaximumTeamSize(List<Integer> startTime, List<Integer> endTime)
+    ```
+  example: |
+    ```text
+    n         = 5
+    startTime = [1, 6, 4, 3, 1]
+    endTime   = [2, 7, 5, 8, 2]
+    ```
+
+    Intervals: `[1,2]`, `[6,7]`, `[4,5]`, `[3,8]`, `[1,2]`.
+
+    The expected output below is derived from the statement, because the screenshot's explanation was cut off (assumption):
+
+    - Employee 4 works `[3, 8]` and overlaps with employee 2 `[6,7]` and employee 3 `[4,5]`.
+    - A team of employees 4, 2 and 3 works because employee 4 interacts with both others. Employees 2 and 3 need not overlap each other.
+
+    Output: `3`
+
+    More samples to test with:
+
+    ```text
+    No overlaps:           start = [1, 3, 5]      end = [2, 4, 6]      ->  1
+    One long interval:     start = [1, 2, 3, 4]   end = [10, 3, 4, 5]  ->  4
+    All identical:         start = [1, 1, 1]      end = [5, 5, 5]      ->  3
+    ```
+  note: |
+    Difficulty: Medium. Statement reconstructed from screenshots. Points to clarify against the full statement: whether intervals that only touch at an endpoint count as overlapping, whether a team can be a single employee, and the limit on `n` (if it is around 10^5, an O(n^2) pairwise check is too slow).
+  links:
+    - text: "LeetCode 253 - Meeting Rooms II (related)"
+      url: "https://leetcode.com/problems/meeting-rooms-ii/"
+    - text: "LeetCode 732 - My Calendar III (related)"
+      url: "https://leetcode.com/problems/my-calendar-iii/"
+    - text: "LeetCode 1094 - Car Pooling (related)"
+      url: "https://leetcode.com/problems/car-pooling/"
+    - text: "LeetCode 56 - Merge Intervals (related)"
+      url: "https://leetcode.com/problems/merge-intervals/"
+
+- company: "Wells Fargo"
+  round: "HackerRank"
+  techstack: ["Java", "REST API", "JSON", "Pagination"]
+  question: "REST API: Chocolate Ratings"
+  problem: |
+    Determine the **highest-rated chocolate of a specified type** from a chocolate database. Each chocolate is scored based on its attributes, using a system of weight multipliers that define how much each attribute contributes to the overall rating.
+
+    Use HTTP GET requests to retrieve data from the URL below. To access additional pages, append `&page=<num>`.
+
+    ```text
+    https://jsonmock.hackerrank.com/api/chocolates?type=<chocolatetype>
+    ```
+
+    ```java
+    public static long chocolateRatings(String chocolateType, List<Integer> multipliers)
+    ```
+
+    - `chocolateType`: the type of chocolate to filter by
+    - `multipliers`: the rating multipliers (3 values)
+    - Returns the highest rating for the `chocolateType`
+  example: |
+    Response fields: `page` (current page), `per_page` (max results per page), `total` (total records), `total_pages` (pages for the query), and `data` (an array of chocolate objects). Each object in `data` includes `type`, `productNumber`, `ingredients`, `allergenInformation`, `flavors`, and a `nutritionalInformation` object.
+
+    ```json
+    {
+      "type": "Truffle",
+      "brand": "Tony's Chocolonely",
+      "ingredients": [
+        "Sugar", "Cocoa butter", "Cocoa mass", "Whole milk powder", "Lactose",
+        "Soy lecithin", "Vanillin", "Vanilla extract", "Milk fat", "Butter oil"
+      ],
+      "prices": [614, 283, 564, 365, 689],
+      "weights": [125, 71, 116, 100, 126],
+      "countryOfOrigin": "Norway",
+      "nutritionalInformation": {
+        "fats": "1.01g",
+        "kcal": 115,
+        "carbs": "7.49g",
+        "vitaminD": "5.47µg",
+        "vitaminK": "8.14µg",
+        "fiber": "6.46g",
+        "sugar": "14.48g"
+      },
+      "allergenInformation": ["Cashews"],
+      "productNumber": 291563,
+      "flavors": ["Vanilla", "Hazelnut"]
+    }
+    ```
+
+    A chocolate's rating is the **integer part (floor)** of:
+
+    ```text
+    (multipliers[0] x length(ingredients)
+     - multipliers[1] x length(allergenInformation)
+     + multipliers[2] x length(flavors))
+     / sugarAmount
+    ```
+
+    `sugarAmount` is the numeric part of `nutritionalInformation.sugar` (for example `"14.48g"` gives `14.48`). The operator signs were read from a screenshot, so verify them against the original statement.
+
+    Worked illustration with `multipliers = [17, 17, 19]` and the object above: 10 ingredients, 1 allergen, 2 flavors, sugar 14.48. Numerator: `17x10 - 17x1 + 19x2 = 191`. `191 / 14.48` is about 13.19, so this chocolate's rating is `13`.
+
+    Custom-test input: the first line is `chocolateType`, the next line is `3`, and each of the next 3 lines is one multiplier.
+
+    ```text
+    Sample 0:  Truffle, multipliers = [17, 17, 19]          ->  85
+               (productNumber 773694 has the highest rating)
+    Sample 1:  White Chocolate, multipliers = [0, 14, 0]    ->  0
+               (three chocolates share the highest rating, one is productNumber 660825)
+    ```
+  note: |
+    Difficulty: Medium. Statement reconstructed from screenshots. Points to watch: a type with a space (`White Chocolate`) must be URL-encoded, `total_pages` may be greater than 1 so all pages must be read, `sugar` is a string with a unit suffix, ratings can be zero or negative (floor is not truncation for negatives), and a sugar of `0` or a missing value means division by zero. Check the stub's header for which HTTP and JSON libraries are available.
+  links:
+    - text: "HackerRank skills directory (search REST API; I could not verify a public page for this exact problem)"
+      url: "https://www.hackerrank.com/skills-directory"
+
+- company: "Wells Fargo"
+  round: "HackerRank"
+  techstack: ["SQL", "MySQL", "Joins", "Aggregation"]
+  question: "Election (SQL)"
+  problem: |
+    Given a database of the results of an election, find the **number of seats won by each party**.
+
+    - There are many constituencies in a state and many candidates contesting from each constituency.
+    - Each candidate belongs to a party.
+    - The candidate with the **maximum number of votes** in a given constituency wins that constituency.
+
+    Output format: `Party  Seats_won`, ordered by seats won in **descending** order, then **ascending by party** in case of ties.
+
+    Two tables, `Candidates` (`id` primary key, `gender`, `age`, `party`) and `Results` (`constituency_id`, `candidate_id` primary key, `votes`).
+  example: |
+    Candidates:
+
+    | id | gender | age | party |
+    |----|--------|-----|-------|
+    | 1 | M | 55 | Democratic |
+    | 2 | M | 51 | Democratic |
+    | 3 | F | 62 | Democratic |
+    | 4 | M | 60 | Republic |
+    | 5 | F | 61 | Republic |
+    | 6 | F | 58 | Republic |
+
+    Results:
+
+    | constituency_id | candidate_id | votes |
+    |-----------------|--------------|-------|
+    | 1 | 1 | 847529 |
+    | 1 | 4 | 283409 |
+    | 2 | 2 | 293841 |
+    | 2 | 5 | 394385 |
+    | 3 | 3 | 429084 |
+    | 3 | 6 | 303890 |
+
+    Expected output:
+
+    ```text
+    Democratic 2
+    Republic 1
+    ```
+
+    A second sample to test with, where the seats tie so the order is alphabetical by party. Candidates are (1, F, 40, Green), (2, M, 45, Blue), (3, M, 50, Green), (4, F, 38, Blue). Results are (10, 1, 500), (10, 2, 400), (20, 3, 100), (20, 4, 900).
+
+    ```text
+    Blue 1
+    Green 1
+    ```
+  note: |
+    Difficulty: Medium. Points to watch: the statement does not say how to treat a tie in votes within a constituency, whether parties with zero seats should appear with `0`, the column aliases must match the output header (`Party`, `Seats_won`), and the editor requires the query to end with a semicolon.
+  links:
+    - text: "LeetCode 184 - Department Highest Salary (same max-per-group pattern)"
+      url: "https://leetcode.com/problems/department-highest-salary/"
+    - text: "LeetCode 185 - Department Top Three Salaries (top-N per group)"
+      url: "https://leetcode.com/problems/department-top-three-salaries/"
+    - text: "HackerRank SQL practice"
+      url: "https://www.hackerrank.com/domains/sql"
+
+- company: "Wells Fargo"
+  round: "HackerRank"
+  techstack: ["MongoDB", "Indexing", "MCQ"]
+  question: "Indexes (MongoDB MCQ)"
+  problem: |
+    Millions of documents are inserted into the `customers` collection in MongoDB. Each document has this structure:
+
+    ```json
+    {"_id": 1, "Name": {"First Name": "Adam", "Last Name": "Grant"}, "Age": 20}
+    ```
+
+    Consider two indexes on the collection.
+
+    ```js
+    // Index1
+    db.customers.createIndex(
+      { "Name.Last Name": 1, "Name.First Name": 1 },
+      { name: "LastNameCompoundIndex" }
+    )
+
+    // Index2
+    db.customers.createIndex(
+      { "Name.First Name": 1, "Name.Last Name": 1 },
+      { name: "FirstNameCompoundIndex" }
+    )
+    ```
+
+    Suppose `t1` and `t2` are the query times for the following query using `index1` and `index2` respectively.
+
+    ```js
+    db.customers.find({
+      "Name.Last Name": "Thom"
+    }, {
+      "_id": 0,
+      "Name.First Name": 1,
+      "Name.Last Name": 1
+    }).sort({
+      "Name.Last Name": 1
+    });
+    ```
+
+    Select the correct statement:
+
+    - A. `t1` is significantly greater than `t2`.
+    - B. There is no significant difference between `t1` and `t2`.
+    - C. `t2` is significantly greater than `t1`.
+    - D. `index1` and `index2` are one and the same so `t1 = t2`.
+  note: |
+    Difficulty: Medium. Concepts to review: compound index field order and the index prefix rule, covered queries (filter and projection satisfied from the index, with `_id` excluded), how a sort interacts with index ordering (in-memory sort versus index-ordered results), and comparing plans with `explain("executionStats")` (`IXSCAN`, `COLLSCAN`, `FETCH`, `SORT`).
+  links:
+    - text: "MongoDB docs - Compound Indexes"
+      url: "https://www.mongodb.com/docs/manual/core/indexes/index-types/index-compound/"
+    - text: "MongoDB docs - Covered Queries"
+      url: "https://www.mongodb.com/docs/manual/core/query-optimization/#covered-query"
+    - text: "MongoDB docs - Sort and Index Use"
+      url: "https://www.mongodb.com/docs/manual/tutorial/sort-results-with-indexes/"
+    - text: "MongoDB University"
+      url: "https://learn.mongodb.com/"
+
+- company: "Wells Fargo"
+  round: "HackerRank"
+  techstack: ["MongoDB", "Aggregation", "MCQ"]
+  question: "MongoDB View and Aggregation (MCQ)"
+  problem: |
+    These documents are inserted into a newly created `students` collection.
+
+    ```js
+    db.students.insertMany([
+      { "_id": 1, "name": "Adam", "credit": { "internal": 3, "external": 3 }, "stream": "Bio" },
+      { "_id": 2, "name": "Mark", "credit": { "internal": 2, "external": 3 }, "stream": "Maths" },
+      { "_id": 3, "name": "Rohit", "credit": { "internal": 3, "external": 4 }, "stream": "Bio" }
+    ])
+    ```
+
+    A view is created on the collection.
+
+    ```js
+    db.createView(
+      "internalCredit",
+      "students",
+      [ { $project: { "internal": "$credit.internal", stream: 1 } } ]
+    )
+    ```
+
+    What will be the output of this query?
+
+    ```js
+    db.internalCredit.aggregate([ { $sortByCount: "$stream" } ])
+    ```
+
+    - A. `{ "_id": 1, "stream": "Bio", "internal": 3 }`, `{ "_id": 3, "stream": "Bio", "internal": 3 }`, `{ "_id": 2, "stream": "Maths", "internal": 2 }`
+    - B. `{ "stream": "Bio", "count": 2 }`, `{ "stream": "Maths", "count": 1 }`
+    - C. `{ "_id": 1, "stream": "Bio", "count": 2 }`, `{ "_id": 2, "stream": "Maths", "count": 1 }`
+    - D. `{ "_id": "Bio", "count": 2 }`, `{ "_id": "Maths", "count": 1 }`
+  note: |
+    Difficulty: Easy to Medium. Concepts to review: what `$project` keeps by default (`_id`) and what it drops, what `$sortByCount` is equivalent to (`$group` plus `$sort`), how group results are named (`_id` and `count`), and that views are read-only and computed on read.
+  links:
+    - text: "MongoDB docs - $sortByCount"
+      url: "https://www.mongodb.com/docs/manual/reference/operator/aggregation/sortByCount/"
+    - text: "MongoDB docs - $project"
+      url: "https://www.mongodb.com/docs/manual/reference/operator/aggregation/project/"
+    - text: "MongoDB docs - Views"
+      url: "https://www.mongodb.com/docs/manual/core/views/"
+    - text: "MongoDB docs - Aggregation pipeline"
+      url: "https://www.mongodb.com/docs/manual/core/aggregation-pipeline/"
+
+- company: "Wells Fargo"
+  round: "HackerRank"
+  techstack: ["MongoDB", "Transactions", "MCQ"]
+  question: "Transactions (MongoDB MCQ)"
+  problem: |
+    The `students` collection has these documents.
+
+    ```json
+    { "_id": 1, "name": "Adam" }
+    { "_id": 2, "name": "Chris" }
+    { "_id": 3, "name": "Mike" }
+    { "_id": 4, "name": "Joey" }
+    ```
+
+    In a mongo shell called `client1` you run:
+
+    ```js
+    var session = db.getMongo().startSession()
+    session.startTransaction({
+      "readConcern": { "level": "snapshot" },
+      "writeConcern": { "w": "majority" }
+    })
+    var students = session.getDatabase('mydb').getCollection('students')
+    students.insertOne({ "_id": 5, "name": "Mary" })
+    ```
+
+    You then open another shell, `client2`, and run `students.find()` on both `client1` and `client2`. What is the output for each?
+
+    - A. `client1`: Adam, Chris, Mike, Joey, Mary. `client2`: Adam, Chris, Mike, Joey, Mary.
+    - B. `client1`: Adam, Chris, Mike, Joey, Mary. `client2`: Adam, Chris, Mike, Joey.
+    - C. `client1`: Adam, Chris, Mike, Joey. `client2`: Adam, Chris, Mike, Joey.
+    - D. None of the above.
+  note: |
+    Difficulty: Medium. Concepts to review: which collection handle is bound to the session (`session.getDatabase(...)`) versus a plain `db.<collection>` handle, visibility of uncommitted writes inside versus outside a transaction, snapshot read concern and isolation between clients, and `commitTransaction()` versus `abortTransaction()`.
+  links:
+    - text: "MongoDB docs - Transactions"
+      url: "https://www.mongodb.com/docs/manual/core/transactions/"
+    - text: "MongoDB docs - Read Isolation, Consistency, and Recency"
+      url: "https://www.mongodb.com/docs/manual/core/read-isolation-consistency-recency/"
+    - text: "MongoDB docs - Sessions"
+      url: "https://www.mongodb.com/docs/manual/reference/server-sessions/"
