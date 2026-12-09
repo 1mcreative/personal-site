@@ -22,7 +22,7 @@ google_analytics: "G-V5VCNVVCJT"  # GA4 Measurement ID
 # og:image: NOT settable here. jekyll-seo-tag's `image` reads only from a
 # page's own front matter (site.image is never merged in), so set `image:`
 # (path, width, height, alt) per page; see index.md. The shared asset is
-# assets/img/og-image.png, 1200x627. Keep it PNG or JPG: LinkedIn rejects SVG.
+# assets/img/og-image-v2.png, 1200x627. Keep it PNG or JPG: LinkedIn rejects SVG.
 
 markdown: kramdown
 kramdown:

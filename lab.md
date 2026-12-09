@@ -3,7 +3,7 @@ layout: lab
 title: "Component Lab"
 description: "Every visual element from bhaveshnakum.com: live previews and plug-and-play code, including the ones that got cut."
 image:
-  path: /assets/img/og-image.png
+  path: /assets/img/og-image-v2.png
   width: 1200
   height: 627
   alt: "Bhavesh Nakum, Senior Backend & Data Engineer"
