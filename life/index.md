@@ -2,7 +2,11 @@
 layout: personal
 title: "Life & Instagram"
 description: "Bhavesh Nakum's personal side: Instagram, travel videos, and hobbies outside of work. Two Instagram accounts and two YouTube channels of travel shorts and edited videos."
-image: "/assets/img/og-image.svg"
+image:
+  path: /assets/img/og-image.png
+  width: 1200
+  height: 627
+  alt: "Bhavesh Nakum, Senior Backend & Data Engineer"
 permalink: /life/
 ---
 
