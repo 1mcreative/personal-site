@@ -295,7 +295,7 @@ Whenever a skill, MCP server, or Claude Code plugin gets used on this repo, log 
 
 | 2026-12-09 | `humanize-ai-writing` skill + local Jekyll build + Browser pane | Added the Job Radar skill to `/skills/` (data entry, `_includes/skills/job-radar/SKILL.md` copied unchanged from the account skill, zip). Verified search, copy source, zip fetch and no overflow at 1024 and 375px. |
 
-| 2026-12-09 | `humanize-ai-writing` skill + local Jekyll build + Browser pane | Added SkillSure Dedupe and SkillSure Audit to `/skills/` with sales copy, full-folder zips (both bundle a script and a reference file), a per-card `bundle_note`, and corrected the claude.ai install step (upload the zip, not SKILL.md alone). Verified search, all four zip downloads, and no overflow at 1024 and 375px. Not covered: `skillsure-test` (the third SkillSure skill) was not added; "skillvalidater" was read as `skillsure-audit`. |
+| 2026-12-09 | `humanize-ai-writing` skill + local Jekyll build + Browser pane | Added SkillSure Dedupe and SkillSure Audit to `/skills/` with sales copy, full-folder zips (both bundle a script and a reference file), a per-card `bundle_note`, and corrected the claude.ai install step (upload the zip, not SKILL.md alone). Verified search, all four zip downloads, and no overflow at 1024 and 375px. "skillvalidater" was read as `skillsure-audit`; `skillsure-test` was added in the next row. |
 
 | 2026-12-09 | local Jekyll build + Browser pane | Added SkillSure Test (third SkillSure skill, bundles `compare_runs.py`) to `/skills/`. Verified search by "regression", zip download, and no overflow at 1024 and 375px. |
 
