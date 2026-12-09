@@ -3,9 +3,12 @@
 #    _includes/skills/<id>/SKILL.md.
 # 2. Zip that folder into assets/skills/<id>/<id>.zip (see the resume-tailor
 #    entry below for the exact shape).
-# 3. Add an entry here. The /skills/ page is entirely data-driven off this
+# 3. Add an entry here (section + plugin say which marketplace plugin it
+#    lives in; mirror the skill into that plugin in the claude-skills-marketplace repo). The /skills/ page is entirely data-driven off this
 #    file, so nothing else needs to change.
 - id: resume-tailor
+  section: "Career"
+  plugin: "career-skills"
   name: "Resume Tailor"
   version: "v2"
   tagline: "Tailors a real resume to a job description without inventing a single fact."
@@ -22,6 +25,8 @@
   zip_filename: "resume-tailor.zip"
 
 - id: job-radar
+  section: "Career"
+  plugin: "career-skills"
   name: "Job Radar"
   tagline: "Finds live job openings and checks each one on the employer's own page."
   description: "Give it a resume or a few keywords. It builds a search profile, searches employer job boards and aggregators, drops roles that fail your remote, visa or language rules, scores the rest and keeps a tracker you can edit. It will not submit an application without your yes."
@@ -37,6 +42,8 @@
   zip_filename: "job-radar.zip"
 
 - id: skillsure-dedupe
+  section: "Skill upkeep"
+  plugin: "skillsure"
   name: "SkillSure Dedupe"
   tagline: "Cut your skill library down without losing what each skill could do."
   description: "Every skill you install adds its description to every session, and two skills chasing the same job make Claude route your prompts unpredictably. This one inventories what you have installed, groups skills by the job they do, and tells you what to keep, merge or retire. It tests before and after on real inputs, changes one skill at a time, and moves retired local skills into a folder instead of deleting them."
@@ -53,6 +60,8 @@
   bundle_note: "Also ships an inventory script and a reference file. Download the zip for the full skill."
 
 - id: skillsure-audit
+  section: "Skill upkeep"
+  plugin: "skillsure"
   name: "SkillSure Audit"
   tagline: "Lint your skill against Anthropic's own rules, then fix what fails."
   description: "A bloated or vague skill costs you in every conversation: its description loads every session and its body loads every time it fires. This one checks a skill against Anthropic's published authoring rules with a bundled lint script, then fixes failures by cutting, moving detail into reference files, or splitting the skill. It re-reads Anthropic's guide when its saved copy is over a month old."
@@ -69,6 +78,8 @@
   bundle_note: "Also ships a lint script and a rules reference. Download the zip for the full skill."
 
 - id: skillsure-test
+  section: "Skill upkeep"
+  plugin: "skillsure"
   name: "SkillSure Test"
   tagline: "Prove a skill change is safe before it ships."
   description: "Merging, retiring or rewriting a skill can quietly break something that worked. This one builds a test suite from real inputs it finds on the web, with typical, messy and out-of-scope cases plus checks that the right skill still gets picked. It runs the suite before the change and again after, and blocks the change if anything that passed before now fails."
