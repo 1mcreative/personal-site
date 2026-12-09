@@ -40,9 +40,8 @@ mv resume-tailor ~/.claude/skills/</code></pre></div>
       <article class="install-method">
         <h3>Claude.ai, desktop &amp; mobile apps</h3>
         <ol>
-          <li>Unzip the download — you only need the <code>SKILL.md</code> file inside.</li>
           <li>Open <strong>Settings &rarr; Capabilities &rarr; Skills</strong> (Pro, Max, Team, and Enterprise plans).</li>
-          <li>Upload <code>SKILL.md</code> and turn the skill on.</li>
+          <li>Upload the zip as downloaded and turn the skill on. A skill that is only a <code>SKILL.md</code> can also be uploaded as that single file.</li>
         </ol>
         <p class="question-note">Exact menu names shift between app versions — if "Skills" isn't under Capabilities, check Settings for it directly.</p>
       </article>
@@ -119,6 +118,8 @@ mv resume-tailor ~/.claude/skills/</code></pre></div>
         Share
       </button>
     </div>
+
+    {% if skill.bundle_note %}<p class="question-note">{{ skill.bundle_note }}</p>{% endif %}
 
     <div class="skill-card-share-panel" id="share-panel-{{ skill.id }}" data-share-panel hidden>
       <div class="slice-blade-share-actions">
