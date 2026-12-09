@@ -1,128 +1,101 @@
 #!/usr/bin/env node
-// Self-hosted alternative to Behold.so: refreshes both Instagram accounts'
-// long-lived tokens and writes their merged, timestamp-sorted media to a
-// static JSON file the frontend fetches same-origin. Built because Behold's
-// free tier only covers 1 connected account and this site needs 2.
+// Writes assets/data/instagram-feed.json: a merged, newest-first list of posts from
+// every Instagram account the IG_TOKEN_* secrets can read, which the frontend fetches
+// same-origin. A self-hosted alternative to Behold.so, whose free tier covers 1 account
+// (this site needs 2). Run daily by .github/workflows/instagram-feed.yml.
 //
-// Run on a schedule via .github/workflows/instagram-feed.yml — each account
-// needs its own initial 60-day token, generated once via the Meta App
-// Dashboard's own "Generate token" button (Instagram > API setup with
-// Instagram business login). See INSTAGRAM_SETUP.md for the full walkthrough.
-//
-// API reference confirmed directly against Meta's current docs before
-// writing this (not from memory): refresh_access_token needs a token at
-// least 24h old and not yet expired, returns a new token valid for another
-// 60 days; the media node's thumbnail_url only exists on VIDEO items (its
-// own media_url on VIDEO points at the video file, not something an <img>
-// can render).
+// Tokens come from the Meta app dashboard: "API setup with unified login" > Generate
+// token. Those are system-user tokens, so they go to graph.facebook.com (graph.instagram.com
+// rejects them), and each token reports which Instagram account(s) it can read, so no
+// account IDs are configured. Verified with a real token: /me/assigned_instagram_accounts,
+// then /<id>/media. A media item's thumbnail_url only exists on VIDEO items (their media_url
+// is the video file, not an image). Instagram's image URLs are temporary (about 5 days),
+// which is why this runs daily. See INSTAGRAM_SETUP.md.
 
 const fs = require("fs");
 const path = require("path");
 
-const ACCOUNTS = [
-  { name: "1mcreative", tokenEnv: "IG_TOKEN_1MCREATIVE", idEnv: "IG_USER_ID_1MCREATIVE" },
-  { name: "straightforkward", tokenEnv: "IG_TOKEN_STRAIGHTFORKWARD", idEnv: "IG_USER_ID_STRAIGHTFORKWARD" }
-];
-
+const TOKEN_ENVS = ["IG_TOKEN_1MCREATIVE", "IG_TOKEN_STRAIGHTFORKWARD"];
+const GRAPH = "https://graph.facebook.com/v27.0";
 const OUTPUT_PATH = path.join(__dirname, "..", "assets", "data", "instagram-feed.json");
-const TOKENS_OUT_PATH = path.join(__dirname, "refreshed-tokens.json");
 const MEDIA_FIELDS = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp";
 const MEDIA_LIMIT = 12;
 const POST_COUNT = 12;
 
-async function refreshToken(token) {
-  const url = "https://graph.instagram.com/refresh_access_token?grant_type=ig_refresh_token&access_token=" + encodeURIComponent(token);
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("refresh failed: " + res.status + " " + (await res.text()));
-  const data = await res.json();
-  if (!data.access_token) throw new Error("refresh response missing access_token");
-  return data.access_token;
-}
-
-async function fetchMedia(igUserId, token) {
-  const url = "https://graph.instagram.com/" + igUserId + "/media?fields=" + MEDIA_FIELDS + "&limit=" + MEDIA_LIMIT + "&access_token=" + encodeURIComponent(token);
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("media fetch failed: " + res.status + " " + (await res.text()));
-  const data = await res.json();
-  return Array.isArray(data.data) ? data.data : [];
+async function graphGet(route, token) {
+  const sep = route.includes("?") ? "&" : "?";
+  const res = await fetch(GRAPH + route + sep + "access_token=" + encodeURIComponent(token));
+  const body = await res.text();
+  if (!res.ok) throw new Error(res.status + " " + body);
+  return JSON.parse(body);
 }
 
 function toImageUrl(item) {
   return item.media_type === "VIDEO" ? item.thumbnail_url : item.media_url;
 }
 
-async function run() {
-  const allPosts = [];
-  const refreshedTokens = {};
-  let anySucceeded = false;
+async function postsForToken(token) {
+  const accounts = (await graphGet("/me/assigned_instagram_accounts?fields=id,username", token)).data || [];
+  if (!accounts.length) throw new Error("this token has no Instagram account assigned");
 
-  for (const account of ACCOUNTS) {
-    const token = process.env[account.tokenEnv];
-    const igUserId = process.env[account.idEnv];
-    if (!token || !igUserId) {
-      console.error("Skipping " + account.name + ": missing " + account.tokenEnv + " or " + account.idEnv);
+  const posts = [];
+  for (const account of accounts) {
+    const media = (await graphGet("/" + account.id + "/media?fields=" + MEDIA_FIELDS + "&limit=" + MEDIA_LIMIT, token)).data || [];
+    console.log(account.username + ": fetched " + media.length + " media items");
+    for (const item of media) {
+      const imageUrl = toImageUrl(item);
+      if (!imageUrl || !item.permalink) continue;
+      posts.push({
+        id: item.id,
+        permalink: item.permalink,
+        imageUrl: imageUrl,
+        caption: item.caption || "",
+        timestamp: item.timestamp,
+        account: account.username
+      });
+    }
+  }
+  return posts;
+}
+
+async function run() {
+  const all = [];
+  let configured = 0;
+  let failed = 0;
+
+  for (const env of TOKEN_ENVS) {
+    const token = process.env[env];
+    if (!token) {
+      console.error("Skipping " + env + ": not set");
       continue;
     }
-
+    configured++;
     try {
-      // Meta refuses to refresh a token under 24h old, but a token fresh from
-      // the dashboard still works for 60 days, so fall back to it and let the
-      // next daily run do the refresh. A really dead token fails fetchMedia below.
-      let activeToken = token;
-      let refreshed = false;
-      try {
-        activeToken = await refreshToken(token);
-        refreshed = true;
-      } catch (refreshErr) {
-        console.warn(account.name + ": could not refresh (" + refreshErr.message + "), using the current token");
-      }
-      const media = await fetchMedia(igUserId, activeToken);
-
-      media.forEach(function (item) {
-        const imageUrl = toImageUrl(item);
-        if (!imageUrl || !item.permalink) return;
-        allPosts.push({
-          id: item.id,
-          permalink: item.permalink,
-          imageUrl: imageUrl,
-          caption: item.caption || "",
-          timestamp: item.timestamp,
-          account: account.name
-        });
-      });
-
-      // Only persist the new token once we know it actually worked end to
-      // end (refresh + a successful media fetch) — never overwrite a
-      // possibly-still-good stored token with one we haven't proven works.
-      if (refreshed) refreshedTokens[account.tokenEnv] = activeToken;
-      anySucceeded = true;
-      console.log(account.name + ": " + (refreshed ? "refreshed token" : "kept current token") + ", fetched " + media.length + " media items");
+      all.push(...(await postsForToken(token)));
     } catch (err) {
-      console.error(account.name + " failed:", err.message);
+      failed++;
+      console.error(env + " failed: " + err.message);
     }
   }
 
-  if (!anySucceeded) {
-    console.error("Every account failed — leaving the existing feed file untouched.");
+  if (configured === failed) {
+    console.error(configured ? "Every token failed, leaving the existing feed file untouched." : "No IG_TOKEN_* secrets are set.");
     process.exit(1);
   }
 
-  allPosts.sort(function (a, b) {
-    return new Date(b.timestamp) - new Date(a.timestamp);
-  });
-
-  const output = {
-    generatedAt: new Date().toISOString(),
-    posts: allPosts.slice(0, POST_COUNT)
-  };
+  // One token can list both accounts, or two tokens can overlap, so dedupe by post id.
+  const seen = new Set();
+  const posts = all
+    .filter(function (p) { return !seen.has(p.id) && seen.add(p.id); })
+    .sort(function (a, b) { return new Date(b.timestamp) - new Date(a.timestamp); })
+    .slice(0, POST_COUNT);
 
   fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
-  fs.writeFileSync(OUTPUT_PATH, JSON.stringify(output, null, 2) + "\n");
-  console.log("Wrote " + output.posts.length + " posts to " + OUTPUT_PATH);
+  fs.writeFileSync(OUTPUT_PATH, JSON.stringify({ generatedAt: new Date().toISOString(), posts: posts }, null, 2) + "\n");
+  console.log("Wrote " + posts.length + " posts to " + OUTPUT_PATH);
 
-  // Never committed: the workflow reads this, pushes each value to GitHub
-  // Secrets via `gh secret set`, then deletes the file.
-  fs.writeFileSync(TOKENS_OUT_PATH, JSON.stringify(refreshedTokens));
+  // A partial failure still publishes what worked, but fails the run so GitHub emails the owner.
+  if (failed) process.exitCode = 1;
 }
 
 run().catch(function (err) {
