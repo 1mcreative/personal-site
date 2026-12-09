@@ -297,6 +297,8 @@ Whenever a skill, MCP server, or Claude Code plugin gets used on this repo, log 
 
 | 2026-12-09 | `humanize-ai-writing` skill + local Jekyll build + Browser pane | Added SkillSure Dedupe and SkillSure Audit to `/skills/` with sales copy, full-folder zips (both bundle a script and a reference file), a per-card `bundle_note`, and corrected the claude.ai install step (upload the zip, not SKILL.md alone). Verified search, all four zip downloads, and no overflow at 1024 and 375px. Not covered: `skillsure-test` (the third SkillSure skill) was not added; "skillvalidater" was read as `skillsure-audit`. |
 
+| 2026-12-09 | local Jekyll build + Browser pane | Added SkillSure Test (third SkillSure skill, bundles `compare_runs.py`) to `/skills/`. Verified search by "regression", zip download, and no overflow at 1024 and 375px. |
+
 ## Known environment quirks
 
 **Ruby/bundler (2026-09-10, this machine):** system Ruby was 2.6.10 (`/usr/bin/ruby`) and bundler needs ≥3.2 per `Gemfile.lock`'s `BUNDLED WITH 4.0.19` — unlike the entry below, this wasn't a broken installation, Homebrew's `ruby` formula simply wasn't installed here at all (`/opt/homebrew/opt/ruby` didn't exist). Fixed with `brew install ruby` (pulled a bottle, no compilation, ~1 minute) then `bundle install` using `/opt/homebrew/opt/ruby/bin` + `/opt/homebrew/lib/ruby/gems/4.0.0/bin` prepended to `PATH`. Added `.claude/launch.json` (a `bash -c` wrapper exporting that `PATH` before `bundle exec jekyll serve --port 4000`) so the Browser pane's `preview_start` can boot Jekyll directly — check for that file before recreating it. If a future session finds Homebrew Ruby already present, this whole step is a no-op; if not, `brew install ruby` is the fix, not chasing the system Ruby.
