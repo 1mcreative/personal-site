@@ -67,3 +67,19 @@
   zip: "/assets/skills/skillsure-audit/skillsure-audit.zip"
   zip_filename: "skillsure-audit.zip"
   bundle_note: "Also ships a lint script and a rules reference. Download the zip for the full skill."
+
+- id: skillsure-test
+  name: "SkillSure Test"
+  tagline: "Prove a skill change is safe before it ships."
+  description: "Merging, retiring or rewriting a skill can quietly break something that worked. This one builds a test suite from real inputs it finds on the web, with typical, messy and out-of-scope cases plus checks that the right skill still gets picked. It runs the suite before the change and again after, and blocks the change if anything that passed before now fails."
+  highlights:
+    - "Uses real test data with a source URL, not invented samples"
+    - "Covers normal, edge, negative and routing cases for each skill"
+    - "Runs the identical suite before and after the change"
+    - "Flags any regression and stops until you fix or undo it"
+    - "Keeps the test files so you can rerun them later"
+  tags: ["skills", "testing", "regression", "quality"]
+  include: "skills/skillsure-test/SKILL.md"
+  zip: "/assets/skills/skillsure-test/skillsure-test.zip"
+  zip_filename: "skillsure-test.zip"
+  bundle_note: "Also ships a script that compares the before and after runs. Download the zip for the full skill."
