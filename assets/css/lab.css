@@ -839,6 +839,16 @@ body.lab-modal-open {
   min-height: 44px;
 }
 
+/* Icon-only link to the skill's folder in the marketplace repo. */
+.skill-card-gh {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .skill-card-toggle[aria-expanded="true"] {
   border-color: var(--accent);
   color: var(--accent);
