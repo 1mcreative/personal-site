@@ -3,7 +3,7 @@ layout: professional
 title: "Resume - Senior Software Engineer"
 description: "Bhavesh Nakum's resume: Senior Software Engineer at eBay, backend architecture, distributed systems, and big data platforms."
 image:
-  path: /assets/img/og-image.png
+  path: /assets/img/og-image-v2.png
   width: 1200
   height: 627
   alt: "Bhavesh Nakum, Senior Backend & Data Engineer"

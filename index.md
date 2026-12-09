@@ -3,7 +3,7 @@ layout: home
 title: "Senior Software Engineer & Backend Architect"
 description: "Bhavesh Nakum: Senior Software Engineer in Bengaluru, building backend systems and data platforms at eBay by day, Instagram by night. Poke around."
 image:
-  path: /assets/img/og-image.png
+  path: /assets/img/og-image-v2.png
   width: 1200
   height: 627
   alt: "Bhavesh Nakum, Senior Backend & Data Engineer"
