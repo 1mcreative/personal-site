@@ -35,3 +35,35 @@
   include: "skills/job-radar/SKILL.md"
   zip: "/assets/skills/job-radar/job-radar.zip"
   zip_filename: "job-radar.zip"
+
+- id: skillsure-dedupe
+  name: "SkillSure Dedupe"
+  tagline: "Cut your skill library down without losing what each skill could do."
+  description: "Every skill you install adds its description to every session, and two skills chasing the same job make Claude route your prompts unpredictably. This one inventories what you have installed, groups skills by the job they do, and tells you what to keep, merge or retire. It tests before and after on real inputs, changes one skill at a time, and moves retired local skills into a folder instead of deleting them."
+  highlights:
+    - "Finds exact copies, old versions and skills that overlap in purpose"
+    - "Lists what each merge moves, so nothing unique gets lost"
+    - "Waits for your yes, then changes one skill at a time"
+    - "Retired local skills go to a folder you can restore from"
+    - "Includes an inventory script that reads the usual install locations"
+  tags: ["skills", "duplicates", "cleanup", "maintenance"]
+  include: "skills/skillsure-dedupe/SKILL.md"
+  zip: "/assets/skills/skillsure-dedupe/skillsure-dedupe.zip"
+  zip_filename: "skillsure-dedupe.zip"
+  bundle_note: "Also ships an inventory script and a reference file. Download the zip for the full skill."
+
+- id: skillsure-audit
+  name: "SkillSure Audit"
+  tagline: "Lint your skill against Anthropic's own rules, then fix what fails."
+  description: "A bloated or vague skill costs you in every conversation: its description loads every session and its body loads every time it fires. This one checks a skill against Anthropic's published authoring rules with a bundled lint script, then fixes failures by cutting, moving detail into reference files, or splitting the skill. It re-reads Anthropic's guide when its saved copy is over a month old."
+  highlights:
+    - "Pass or fail per skill, with line and token counts"
+    - "Catches missing files and dated wording a quick read would miss"
+    - "Fixes by cutting first, then moving to references, then splitting"
+    - "Fetches the latest rules itself when its copy goes stale"
+    - "Reports size before and after every fix"
+  tags: ["skills", "lint", "quality", "authoring"]
+  include: "skills/skillsure-audit/SKILL.md"
+  zip: "/assets/skills/skillsure-audit/skillsure-audit.zip"
+  zip_filename: "skillsure-audit.zip"
+  bundle_note: "Also ships a lint script and a rules reference. Download the zip for the full skill."
