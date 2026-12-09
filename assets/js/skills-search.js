@@ -33,6 +33,37 @@
   input.addEventListener("input", apply);
   apply();
 
+  // ---- Details panel ------------------------------------------------------
+  // Cards are compact; Details opens one into a full-row card. A shared link
+  // (/skills/#job-radar) opens its own card on arrival.
+  function setOpen(card, open) {
+    var btn = card.querySelector("[data-skill-toggle]");
+    var more = card.querySelector(".skill-more");
+    if (!btn || !more) return;
+    more.hidden = !open;
+    card.classList.toggle("is-open", open);
+    btn.setAttribute("aria-expanded", String(open));
+    btn.textContent = open ? "Close" : "Details";
+  }
+
+  cards.forEach(function (card) {
+    var btn = card.querySelector("[data-skill-toggle]");
+    if (btn) btn.addEventListener("click", function () {
+      setOpen(card, card.querySelector(".skill-more").hidden);
+    });
+  });
+
+  function openFromHash() {
+    var id = decodeURIComponent(location.hash.slice(1));
+    var card = id && document.getElementById(id);
+    if (card && card.classList.contains("skill-card")) {
+      setOpen(card, true);
+      card.scrollIntoView();
+    }
+  }
+  openFromHash();
+  window.addEventListener("hashchange", openFromHash);
+
   // ---- Share ------------------------------------------------------------
   // Same shape as Slice Blade's own share panel (assets/js/slice-blade.js):
   // the Web Share API first when the browser has it (puts WhatsApp,

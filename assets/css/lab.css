@@ -798,9 +798,60 @@ body.lab-modal-open {
    skill. auto-fit so it's 1 column on a narrow screen and however many
    340px+ columns actually fit above that, no breakpoint to maintain by
    hand as more skills get added. */
-.skills-grid-cards {
-  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+.questions-list.skills-grid-cards {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
   align-items: start;
+}
+
+/* Cards stay compact so several fit on one screen; opening one lets it
+   span the full row so its description, code and share panel have room,
+   instead of stretching a 230px column. */
+.skill-card.is-open {
+  grid-column: 1 / -1;
+}
+
+.skills-grid-cards .skill-card {
+  padding: var(--space-2);
+}
+
+.skills-grid-cards .skill-card-tagline {
+  font-size: 0.9rem;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.skill-card.is-open .skill-card-tagline {
+  -webkit-line-clamp: unset;
+  display: block;
+}
+
+.skill-pill-section {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.skill-card-toggle {
+  min-height: 44px;
+}
+
+.skill-card-toggle[aria-expanded="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.skill-more {
+  margin-top: 0.4rem;
+}
+
+/* `hidden` alone loses to display rules of equal or higher specificity, so
+   state it with the class too (same trap .lab-modal[hidden] hit). */
+.skill-card .skill-more[hidden] {
+  display: none;
 }
 
 /* .question-card already gives this its panel/border/radius; .skill-card

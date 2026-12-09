@@ -18,9 +18,20 @@ permalink: /skills/
 <details class="install-guide">
   <summary>How do I install a skill? <span class="install-guide-hint">(skip this if you already know)</span></summary>
   <div class="install-guide-body">
-    <p>Every skill below is a zipped <code>SKILL.md</code> folder. Download it, unzip it, then hand it to Claude one of these ways.</p>
+    <p>Every skill below is a zipped folder with a <code>SKILL.md</code> inside. Download it, unzip it, then hand it to Claude one of these ways. Or skip the zip and install a whole section as a Claude Code plugin.</p>
 
     <div class="install-methods">
+      <article class="install-method">
+        <h3>Claude Code plugin (a whole section)</h3>
+        <ol>
+          <li>Add the marketplace once, then install only the section you want. Skills in other sections never load.</li>
+        </ol>
+        <div class="question-example"><pre><code>/plugin marketplace add 1mcreative/claude-skills-marketplace
+/plugin install career-skills@claude-skills-marketplace
+/plugin install skillsure@claude-skills-marketplace</code></pre></div>
+        <p class="question-note">Sections: <strong>career-skills</strong> and <strong>skillsure</strong>. Source and layout are in the <a href="https://github.com/1mcreative/claude-skills-marketplace">claude-skills-marketplace repo</a>.</p>
+      </article>
+
       <article class="install-method">
         <h3>Claude Code (CLI)</h3>
         <ol>
@@ -66,7 +77,7 @@ mv resume-tailor ~/.claude/skills/</code></pre></div>
 
 <div class="questions-list skills-grid-cards" data-skills-list>
   {% for skill in site.data.skills %}
-  {% assign search_blob = skill.name | append: " " | append: skill.tagline | append: " " | append: skill.description | append: " " %}
+  {% assign search_blob = skill.name | append: " " | append: skill.section | append: " " | append: skill.plugin | append: " " | append: skill.tagline | append: " " | append: skill.description | append: " " %}
   {% assign search_blob = search_blob | append: skill.tags | join: " " %}
   {% assign share_url = site.url | append: "/skills/#" | append: skill.id %}
   <article class="question-card skill-card" id="{{ skill.id }}" data-search="{{ search_blob | downcase | escape }}">
@@ -79,20 +90,12 @@ mv resume-tailor ~/.claude/skills/</code></pre></div>
     </div>
 
     <div class="question-card-meta question-card-stack">
-      {% if skill.version %}<span class="skill-pill">{{ skill.version }}</span>{% endif %}{% for tag in skill.tags %}<span class="skill-pill">{{ tag }}</span>{% endfor %}
+      <span class="skill-pill skill-pill-section">{{ skill.section }}</span>{% for tag in skill.tags limit: 2 %}<span class="skill-pill">{{ tag }}</span>{% endfor %}
     </div>
 
-    <p class="skill-card-desc">{{ skill.description }}</p>
-
-    {% if skill.highlights %}
-    <ul class="skill-card-highlights">
-      {% for h in skill.highlights %}<li>{{ h }}</li>{% endfor %}
-    </ul>
-    {% endif %}
-
-    <!-- Download and Copy work right here, with the card closed — the
-         <details> below is only for someone who wants to read and
-         manually copy-paste a piece of it instead. -->
+    <!-- Compact by default so several cards fit on one screen. Download
+         works with the card closed; everything else lives in the panel
+         below, opened by the Details button (or by landing on #id). -->
     <div class="skill-card-actions">
       <a class="offset-btn" href="{{ skill.zip | relative_url }}" download="{{ skill.zip_filename }}">
         Download
@@ -100,41 +103,60 @@ mv resume-tailor ~/.claude/skills/</code></pre></div>
           <path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
       </a>
-      <button type="button" class="filter-chip" data-copy-target="skill-src-{{ skill.id }}">Copy SKILL.md</button>
-      <button
-        type="button"
-        class="slice-blade-share-btn skill-card-share-btn"
-        data-share-btn
-        data-share-url="{{ share_url }}"
-        data-share-title="{{ skill.name }}"
-        data-share-text="{{ skill.tagline }}"
-        aria-expanded="false"
-        aria-controls="share-panel-{{ skill.id }}"
-      >
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M4 12v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M16 6l-4-4-4 4M12 2v13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        Share
-      </button>
+      <button type="button" class="filter-chip skill-card-toggle" data-skill-toggle aria-expanded="false" aria-controls="skill-more-{{ skill.id }}">Details</button>
     </div>
 
-    {% if skill.bundle_note %}<p class="question-note">{{ skill.bundle_note }}</p>{% endif %}
+    <div class="skill-more" id="skill-more-{{ skill.id }}" hidden>
+      <p class="skill-card-desc">{{ skill.description }}</p>
 
-    <div class="skill-card-share-panel" id="share-panel-{{ skill.id }}" data-share-panel hidden>
-      <div class="slice-blade-share-actions">
-        <button type="button" class="slice-blade-share-btn" data-share-whatsapp>WhatsApp</button>
-        <button type="button" class="slice-blade-share-btn" data-share-linkedin>LinkedIn</button>
-        <button type="button" class="slice-blade-share-btn" data-share-copy>Copy link</button>
+      {% if skill.highlights %}
+      <ul class="skill-card-highlights">
+        {% for h in skill.highlights %}<li>{{ h }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+
+      {% if skill.bundle_note %}<p class="question-note">{{ skill.bundle_note }}</p>{% endif %}
+
+      <p class="question-note">Part of the <strong>{{ skill.plugin }}</strong> plugin (the {{ skill.section }} section). In Claude Code, this installs that section only:</p>
+      <div class="question-example"><pre><code id="skill-install-{{ skill.id }}">/plugin marketplace add 1mcreative/claude-skills-marketplace
+/plugin install {{ skill.plugin }}@claude-skills-marketplace</code></pre></div>
+
+      <div class="skill-card-actions">
+        <button type="button" class="filter-chip" data-copy-target="skill-install-{{ skill.id }}">Copy install commands</button>
+        <button type="button" class="filter-chip" data-copy-target="skill-src-{{ skill.id }}">Copy SKILL.md</button>
+        <button
+          type="button"
+          class="slice-blade-share-btn skill-card-share-btn"
+          data-share-btn
+          data-share-url="{{ share_url }}"
+          data-share-title="{{ skill.name }}"
+          data-share-text="{{ skill.tagline }}"
+          aria-expanded="false"
+          aria-controls="share-panel-{{ skill.id }}"
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 12v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M16 6l-4-4-4 4M12 2v13" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Share
+        </button>
       </div>
-      <p class="slice-blade-share-note" data-share-note aria-live="polite"></p>
-    </div>
 
-    <details class="skill-card-preview">
-      <summary>Open to copy manually</summary>
-      {% capture skill_raw %}{% include {{ skill.include }} %}{% endcapture %}
-      <div class="question-example"><pre><code id="skill-src-{{ skill.id }}">{{ skill_raw | strip | escape }}</code></pre></div>
-    </details>
+      <div class="skill-card-share-panel" id="share-panel-{{ skill.id }}" data-share-panel hidden>
+        <div class="slice-blade-share-actions">
+          <button type="button" class="slice-blade-share-btn" data-share-whatsapp>WhatsApp</button>
+          <button type="button" class="slice-blade-share-btn" data-share-linkedin>LinkedIn</button>
+          <button type="button" class="slice-blade-share-btn" data-share-copy>Copy link</button>
+        </div>
+        <p class="slice-blade-share-note" data-share-note aria-live="polite"></p>
+      </div>
+
+      <details class="skill-card-preview">
+        <summary>Open to copy manually</summary>
+        {% capture skill_raw %}{% include {{ skill.include }} %}{% endcapture %}
+        <div class="question-example"><pre><code id="skill-src-{{ skill.id }}">{{ skill_raw | strip | escape }}</code></pre></div>
+      </details>
+    </div>
   </article>
   {% endfor %}
 </div>
