@@ -803,13 +803,6 @@ body.lab-modal-open {
   align-items: start;
 }
 
-/* Cards stay compact so several fit on one screen; opening one lets it
-   span the full row so its description, code and share panel have room,
-   instead of stretching a 230px column. */
-.skill-card.is-open {
-  grid-column: 1 / -1;
-}
-
 .skills-grid-cards .skill-card {
   padding: var(--space-2);
 }
@@ -821,11 +814,6 @@ body.lab-modal-open {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-}
-
-.skill-card.is-open .skill-card-tagline {
-  -webkit-line-clamp: unset;
-  display: block;
 }
 
 .skill-pill-section {
@@ -856,6 +844,25 @@ body.lab-modal-open {
 
 .skill-more {
   margin-top: 0.4rem;
+}
+
+/* Details popup (shares the .lab-modal-* shell with the Component Lab). */
+.skill-modal-panel {
+  max-width: min(720px, 100%);
+}
+
+.skill-modal-body {
+  padding: var(--space-3);
+}
+
+.skill-modal-body h2 {
+  margin: 0 0 0.2rem;
+  padding-right: 3rem; /* clear the 44px close button */
+}
+
+.skill-modal-body .skill-card-tagline {
+  display: block;
+  -webkit-line-clamp: unset;
 }
 
 /* `hidden` alone loses to display rules of equal or higher specificity, so
