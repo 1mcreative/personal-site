@@ -20,3 +20,18 @@
   include: "skills/resume-tailor/SKILL.md"
   zip: "/assets/skills/resume-tailor/resume-tailor.zip"
   zip_filename: "resume-tailor.zip"
+
+- id: job-radar
+  name: "Job Radar"
+  tagline: "Finds live job openings and checks each one on the employer's own page."
+  description: "Give it a resume or a few keywords. It builds a search profile, searches employer job boards and aggregators, drops roles that fail your remote, visa or language rules, scores the rest and keeps a tracker you can edit. It will not submit an application without your yes."
+  highlights:
+    - "Works from a resume or keywords, for any role"
+    - "Opens every posting before it goes on the list"
+    - "Passes a visa role only when there is evidence of sponsorship"
+    - "Scores each fit and states the gaps"
+    - "Keeps a tracker and skips roles you already have"
+  tags: ["career", "job-search", "remote", "visa"]
+  include: "skills/job-radar/SKILL.md"
+  zip: "/assets/skills/job-radar/job-radar.zip"
+  zip_filename: "job-radar.zip"
