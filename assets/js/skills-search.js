@@ -33,36 +33,81 @@
   input.addEventListener("input", apply);
   apply();
 
-  // ---- Details panel ------------------------------------------------------
-  // Cards are compact; Details opens one into a full-row card. A shared link
-  // (/skills/#job-radar) opens its own card on arrival.
-  function setOpen(card, open) {
-    var btn = card.querySelector("[data-skill-toggle]");
+  // ---- Details popup ------------------------------------------------------
+  // Details opens one shared popup instead of expanding the card, so the
+  // grid never reflows. The card's .skill-more panel is moved into the popup
+  // (not cloned) and moved back on close, which keeps every listener on its
+  // buttons. A shared link (/skills/#job-radar) opens that card's popup.
+  var modal = document.getElementById("skill-modal");
+  var slot = document.getElementById("skill-modal-slot");
+  var titleEl = document.getElementById("skill-modal-title");
+  var taglineEl = document.getElementById("skill-modal-tagline");
+  var current = null;
+
+  function focusables() {
+    return Array.prototype.slice.call(
+      modal.querySelectorAll("a[href], button:not([disabled]), summary, [tabindex]:not([tabindex='-1'])")
+    ).filter(function (el) { return el.offsetParent !== null; });
+  }
+
+  function openDetails(card) {
     var more = card.querySelector(".skill-more");
-    if (!btn || !more) return;
-    more.hidden = !open;
-    card.classList.toggle("is-open", open);
-    btn.setAttribute("aria-expanded", String(open));
-    btn.textContent = open ? "Close" : "Details";
-  }
-
-  cards.forEach(function (card) {
     var btn = card.querySelector("[data-skill-toggle]");
-    if (btn) btn.addEventListener("click", function () {
-      setOpen(card, card.querySelector(".skill-more").hidden);
-    });
-  });
-
-  function openFromHash() {
-    var id = decodeURIComponent(location.hash.slice(1));
-    var card = id && document.getElementById(id);
-    if (card && card.classList.contains("skill-card")) {
-      setOpen(card, true);
-      card.scrollIntoView();
-    }
+    if (!modal || !more) return;
+    if (current) closeDetails(true);
+    current = { card: card, more: more, btn: btn };
+    titleEl.textContent = card.querySelector(".skill-card-name").textContent;
+    taglineEl.textContent = card.querySelector(".skill-card-tagline").textContent;
+    slot.appendChild(more);
+    more.hidden = false;
+    modal.hidden = false;
+    document.body.classList.add("lab-modal-open");
+    if (btn) btn.setAttribute("aria-expanded", "true");
+    modal.querySelector(".lab-modal-close").focus();
   }
-  openFromHash();
-  window.addEventListener("hashchange", openFromHash);
+
+  function closeDetails(keepFocus) {
+    if (!current) return;
+    current.more.hidden = true;
+    current.card.appendChild(current.more);
+    if (current.btn) {
+      current.btn.setAttribute("aria-expanded", "false");
+      if (!keepFocus) current.btn.focus();
+    }
+    modal.hidden = true;
+    document.body.classList.remove("lab-modal-open");
+    current = null;
+  }
+
+  if (modal) {
+    cards.forEach(function (card) {
+      var btn = card.querySelector("[data-skill-toggle]");
+      if (btn) btn.addEventListener("click", function () { openDetails(card); });
+    });
+
+    modal.querySelectorAll("[data-skill-modal-close]").forEach(function (el) {
+      el.addEventListener("click", function () { closeDetails(); });
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (!current) return;
+      if (e.key === "Escape") { closeDetails(); return; }
+      if (e.key !== "Tab") return;
+      var f = focusables();
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+
+    var openFromHash = function () {
+      var id = decodeURIComponent(location.hash.slice(1));
+      var card = id && document.getElementById(id);
+      if (card && card.classList.contains("skill-card")) openDetails(card);
+    };
+    openFromHash();
+    window.addEventListener("hashchange", openFromHash);
+  }
 
   // ---- Share ------------------------------------------------------------
   // Same shape as Slice Blade's own share panel (assets/js/slice-blade.js):

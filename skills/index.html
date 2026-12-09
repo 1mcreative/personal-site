@@ -165,4 +165,20 @@ mv resume-tailor ~/.claude/skills/</code></pre></div>
   {% endfor %}
 </div>
 
+<!-- One shared popup for every card's Details. Opening moves that card's
+     .skill-more panel in here (and closing moves it back), so the grid
+     never reflows and every button inside keeps its listeners. Reuses the
+     Component Lab modal's .lab-modal-* styling. -->
+<div id="skill-modal" class="lab-modal" hidden>
+  <div class="lab-modal-backdrop" data-skill-modal-close></div>
+  <div class="lab-modal-panel skill-modal-panel" role="dialog" aria-modal="true" aria-labelledby="skill-modal-title">
+    <button type="button" class="lab-modal-close" data-skill-modal-close aria-label="Close">&times;</button>
+    <div class="skill-modal-body">
+      <h2 id="skill-modal-title"></h2>
+      <p class="skill-card-tagline" id="skill-modal-tagline"></p>
+      <div id="skill-modal-slot"></div>
+    </div>
+  </div>
+</div>
+
 <p class="questions-empty" data-skills-empty hidden>No skills match that search.</p>
