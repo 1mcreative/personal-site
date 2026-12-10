@@ -1,0 +1,49 @@
+name: Refresh Instagram feed
+
+on:
+  schedule:
+    # Daily: each fetch gets image links that last about 4 days, so a daily
+    # refresh keeps a few days of slack if one run fails.
+    - cron: "0 6 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Fetch posts
+        env:
+          IG_TOKEN_1MCREATIVE: ${{ secrets.IG_TOKEN_1MCREATIVE }}
+          IG_TOKEN_STRAIGHTFORKWARD: ${{ secrets.IG_TOKEN_STRAIGHTFORKWARD }}
+        run: node scripts/fetch-instagram.js
+
+      # Publishes to its own branch, not main: main requires a reviewed PR, which
+      # the built-in token can't skip, and the page reads this branch directly
+      # (assets/js/instagram-feed.js). Each run replaces the branch with one
+      # fresh commit, so it never grows.
+      # always(): if only one account's token failed, the script still wrote the
+      # other account's posts and failed the run on purpose so the owner gets an
+      # email. Those posts should still go live.
+      - name: Publish to the instagram-feed-data branch
+        if: always()
+        run: |
+          # Every token failed: the script left the file untouched, so keep the last good data.
+          if git diff --quiet -- assets/data/instagram-feed.json; then
+            echo "Feed not updated, nothing to publish"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          blob=$(git hash-object -w assets/data/instagram-feed.json)
+          tree=$(printf '100644 blob %s\tinstagram-feed.json\n' "$blob" | git mktree)
+          commit=$(git commit-tree "$tree" -m "Instagram feed data")
+          git push --force origin "$commit:refs/heads/instagram-feed-data"
