@@ -276,6 +276,17 @@
 }
 
 /* .offset-btn's fluid padding drops a <button> to 40px on phones. */
+/* The pull button half-sticks out of its box. With overflow:hidden, focusing it
+   (Tab) scrolls the box sideways and the bubble grows off-center; clip can't scroll. */
+.lab-demo:has(> .life-pull-btn) {
+  overflow: clip;
+}
+
+/* Replay waits until a click-to-start demo has actually started. */
+.lab-demo:has(> .lab-start-btn) > .lab-demo-controls {
+  display: none;
+}
+
 .lab-demo .offset-btn {
   min-height: 44px;
 }

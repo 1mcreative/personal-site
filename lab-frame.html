@@ -14,6 +14,9 @@ sitemap: false
      joke-easter-egg.js) or claims the page's one .life-hero-canvas (the
      three black hole backgrounds, which would otherwise fight over it).
      Each demo gets its own document, so none of that leaks onto /lab/.
+     Life Intro and Globe Focus-Zoom also live here: each needs a whole page
+     of its own (the intro drives the nav, heading and side nav; the zoom
+     scales the globe up until it fills the frame).
      The query string only picks a key from DEMOS below, never a path.
      lab-dissolve-demo.html is the older single-demo version of this. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,6 +27,8 @@ sitemap: false
 <link rel="stylesheet" href="{{ '/assets/css/personal.css' | relative_url }}">
 <style>
   html, body { margin: 0; height: 100%; }
+  /* Life Intro is a one-screen demo; /life/'s scroller would add a stray scrollbar. */
+  body.js-intro { overflow: hidden; }
   .lab-frame-hint {
     position: fixed;
     inset: 0;
@@ -41,15 +46,67 @@ sitemap: false
 </style>
 </head>
 <body>
+<!-- Markup for the bigger demos; Liquid fills in the icons. Placeholder text on
+     purpose: these show the technique, not a copy of the real pages. -->
+<template id="demo-life-intro">
+  <div class="life-intro-veil" aria-hidden="true"></div>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#">Logo</a>
+      <nav aria-label="Demo">
+        <a class="offset-btn" href="#">Next</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <div class="life-hero" aria-hidden="true"><canvas class="life-hero-canvas"></canvas></div>
+    <div class="life-hero-inner">
+      <h1>Your heading</h1>
+      <p>A short line under it.</p>
+    </div>
+    <nav class="section-nav" aria-label="Demo sections">
+      <a href="#" class="section-nav-link" data-section="instagram" aria-label="Instagram"><span class="section-nav-icon">{% include instagram-glyph.svg %}</span></a>
+      <a href="#" class="section-nav-link" data-section="youtube" aria-label="YouTube"><span class="section-nav-icon">{% include youtube-glyph.svg %}</span></a>
+      <a href="#" class="section-nav-link" data-section="album" aria-label="Photo album"><span class="section-nav-icon">{% include album-glyph.svg %}</span></a>
+    </nav>
+  </main>
+</template>
+<template id="demo-globe-zoom">
+  <div style="height:100%; display:flex; align-items:center; justify-content:center; overflow:hidden;">
+    <div class="hero-globe" aria-hidden="true" style="position:relative; width:min(60%,220px); left:auto; bottom:auto; transform:scale(var(--globe-zoom, 1));">
+      <canvas class="hero-globe-canvas"></canvas>
+    </div>
+  </div>
+</template>
 <script>
 (function () {
   var hero = '<div class="life-hero" aria-hidden="true"><canvas class="life-hero-canvas"></canvas></div>';
+
+  // The homepage's exit into the résumé: globe.js turns the marker to face
+  // you and dives in; hero.js meanwhile scales the globe up so its color
+  // fills the screen. Same two steps and timings here, sized to this frame.
+  function zoomToMarker() {
+    var globe = document.querySelector(".hero-globe");
+    setTimeout(function () {
+      if (!window.globeFocusMarker) return;
+      window.globeFocusMarker(function () {});
+      setTimeout(function () {
+        var r = globe.getBoundingClientRect();
+        var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        var dx = Math.max(cx, innerWidth - cx), dy = Math.max(cy, innerHeight - cy);
+        globe.style.setProperty("--globe-zoom", (Math.sqrt(dx * dx + dy * dy) / (r.width / 2) * 1.08).toFixed(2));
+      }, 700);
+    }, 1200);
+  }
+
   var DEMOS = {
     "click-reticle": { theme: "theme-personal", html: '<p class="lab-frame-hint">Click anywhere in here.</p>', js: "click-effects.js" },
     "joke": { theme: "theme-home", html: '<p class="lab-frame-hint">Click in here, then press J.</p>', js: "joke-easter-egg.js" },
     "black-hole-lite": { theme: "theme-personal", html: hero, js: "black-hole-lite.js", webgpu: true },
     "black-hole": { theme: "theme-personal", html: hero, js: "black-hole.js", webgpu: true },
-    "accretion-disc": { theme: "theme-personal", html: hero, js: "accretion-disc.js" }
+    "accretion-disc": { theme: "theme-personal", html: hero, js: "accretion-disc.js" },
+    "life-intro": { theme: "theme-personal js-intro", tpl: "demo-life-intro", js: ["black-hole-lite.js", "life-intro.js"] },
+    "globe-zoom": { theme: "theme-home", tpl: "demo-globe-zoom", js: ["globe.js"], after: zoomToMarker }
   };
   var demo = DEMOS[new URLSearchParams(location.search).get("demo")];
   if (!demo) return;
@@ -59,10 +116,16 @@ sitemap: false
     document.body.insertAdjacentHTML("beforeend", '<p class="lab-frame-hint">This one needs WebGPU, which this browser doesn\'t have.</p>');
     return;
   }
-  document.body.insertAdjacentHTML("beforeend", demo.html);
-  var s = document.createElement("script");
-  s.src = "{{ '/assets/js/' | relative_url }}" + demo.js;
-  document.body.appendChild(s);
+  if (demo.tpl) document.body.appendChild(document.getElementById(demo.tpl).content.cloneNode(true));
+  else document.body.insertAdjacentHTML("beforeend", demo.html);
+  var names = [].concat(demo.js);
+  names.forEach(function (name, i) {
+    var s = document.createElement("script");
+    s.src = "{{ '/assets/js/' | relative_url }}" + name;
+    s.async = false; // run in the listed order
+    if (demo.after && i === names.length - 1) s.onload = demo.after;
+    document.body.appendChild(s);
+  });
 })();
 </script>
 </body>
