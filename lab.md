@@ -2193,15 +2193,15 @@ export default function InkdropSpread({
         <h3>Text Fall</h3>
       </div>
       <p class="lab-card-desc">A canvas particle title: text sampled into a monospace-glyph mask, particles fall/scatter with gravity, then reassemble into the word. Runs on the résumé page's own heading. No stock reference kept for this one: the original pasted source wasn't retained verbatim, so only the shipped version is shown here.</p>
-      <div class="lab-demo lab-demo-dark" data-demo-id="text-fall" data-lazy-src="/assets/js/text-fall.js">
+      <div class="lab-demo" data-demo-id="text-fall" data-lazy-src="/assets/js/text-fall.js">
         <template data-demo-template="text-fall">
           <div class="text-fall-heading" role="heading" aria-level="3" style="margin:0; width:100%; text-align:center;">
-            <span class="text-fall-plain" style="color:#fff; font-family:'Fraunces',Georgia,serif; font-size:2.2rem;">Bhavesh Nakum</span>
+            <span class="text-fall-plain" style="font-family:'Fraunces',Georgia,serif; font-size:2.2rem;">Bhavesh Nakum</span>
             <span class="text-fall-root" aria-hidden="true"><canvas class="text-fall-canvas"></canvas></span>
           </div>
         </template>
         <div class="text-fall-heading" role="heading" aria-level="3" style="margin:0; width:100%; text-align:center;">
-          <span class="text-fall-plain" style="color:#fff; font-family:'Fraunces',Georgia,serif; font-size:2.2rem;">Bhavesh Nakum</span>
+          <span class="text-fall-plain" style="font-family:'Fraunces',Georgia,serif; font-size:2.2rem;">Bhavesh Nakum</span>
           <span class="text-fall-root" aria-hidden="true"><canvas class="text-fall-canvas"></canvas></span>
         </div>
         <div class="lab-demo-controls">
@@ -2699,7 +2699,7 @@ if (matchMedia("(hover: hover)").matches) {
         <h3>Scroll Cue</h3>
       </div>
       <p class="lab-card-desc">A real link (never just a decorative hint; reduced-motion/keyboard/no-JS visitors need this to actually work), styled quietly with a bobbing arrow. The glass backdrop lives on the icon and the text separately, not on one shared pill around both: a follow-up fix after direct feedback that a single wrapper was covering more of the background behind it (the gap between icon and text included) than it needed to.</p>
-      <div class="lab-demo lab-demo-dark">
+      <div class="lab-demo">
         <a class="scroll-cue" href="#" onclick="return false;" style="position:static; transform:none;">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M12 4v14M6 13l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
