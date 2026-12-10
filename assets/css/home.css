@@ -594,6 +594,8 @@
 }
 
 .hero-inner {
+  /* Shared with .sky-event, which sits a fixed gap above the heading. */
+  --hero-h1-size: clamp(2.2rem, 6vw, 3.2rem);
   position: relative;
   z-index: 1;
   max-width: 640px;
@@ -650,7 +652,10 @@
 }
 
 .hero-inner h1 {
-  font-size: clamp(2.2rem, 6vw, 3.2rem);
+  font-size: var(--hero-h1-size);
+  /* Chrome's default h1 margin, written out: browsers differ for an h1
+     inside <section>, and .sky-event is positioned from this value. */
+  margin-top: calc(0.67 * var(--hero-h1-size));
   margin-bottom: var(--space-2);
   /* A touch of negative tracking at display size — every dark-canvas
      reference checked (Linear -3px @80px, Vercel -2.4px @48px, Raycast's
@@ -664,6 +669,134 @@
   font-size: clamp(1.05rem, 2.2vw, 1.2rem);
   max-width: 52ch;
   margin: 0 auto var(--space-4);
+}
+
+/* .sky-event (assets/js/sky-event.js): the next thing worth looking up for
+   in the night sky, a small pill above the heading in the dock's glass. It
+   is absolutely positioned against .hero-inner, so arriving after layout
+   never moves the heading (or the intro's name morph onto it). The text is
+   one flex item, so the longest names wrap to two lines on the narrowest
+   phones instead of running off the screen. The upcoming night ("tonight",
+   "tomorrow night") turns accent blue. */
+.sky-event {
+  position: absolute;
+  /* 16px above the heading's box (.hero-inner's top edge is the top of the
+     heading's margin, not of the heading). */
+  bottom: calc(100% - 0.67 * var(--hero-h1-size) + 16px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 4px 14px 4px 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(29, 78, 216, 0.16);
+  box-shadow: 0 2px 10px rgba(20, 23, 28, 0.07);
+  color: var(--text);
+  font-size: 0.82rem;
+  line-height: 1.25;
+  text-align: left;
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  transition: opacity 0.5s ease 0.3s, transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s;
+}
+
+.sky-event.is-in {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.sky-event-text {
+  text-wrap: balance;
+}
+
+.sky-event b {
+  font-weight: 600;
+}
+
+.sky-event-sep {
+  color: var(--muted);
+}
+
+.sky-event-when {
+  color: var(--muted);
+}
+
+.sky-event.is-soon .sky-event-when {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sky-event-orb {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.sky-event-orb .sky-streak {
+  opacity: 0;
+  animation: sky-streak 3.6s ease-out infinite;
+}
+
+.sky-event-orb .sky-streak-2 {
+  animation-delay: 1.8s;
+}
+
+@keyframes sky-streak {
+  0% { opacity: 0; transform: translate(6px, -6px); }
+  6% { opacity: 1; }
+  28%, 100% { opacity: 0; transform: translate(-8px, 8px); }
+}
+
+.sky-event-orb .sky-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sky-glow 3.2s ease-in-out infinite;
+}
+
+@keyframes sky-glow {
+  50% { opacity: 0.5; transform: scale(1.12); }
+}
+
+.sky-event-orb .sky-twinkle {
+  animation: sky-twinkle 2.8s ease-in-out infinite;
+}
+
+.sky-event-orb .sky-twinkle-2 {
+  animation-delay: 1.4s;
+}
+
+@keyframes sky-twinkle {
+  50% { opacity: 0.2; }
+}
+
+/* A landscape phone has no room above the heading: there the pill ran into
+   the dock (measured at 812x375 and 640x360; 500px tall still clears it). */
+@media (max-height: 480px) {
+  .sky-event {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sky-event {
+    transition: none;
+  }
+
+  .sky-event-orb * {
+    animation: none !important;
+  }
+
+  /* A still picture: one meteor, mid-flight. */
+  .sky-event-orb .sky-streak:not(.sky-streak-2) {
+    opacity: 1;
+  }
 }
 
 /* Hero-wide glow bloom on galaxy-button hover/focus — DORMANT. The galaxy
