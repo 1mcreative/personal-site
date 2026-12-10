@@ -1,0 +1,10 @@
+{% comment %}One album tile. Expects `photo` (an entry from _data/album.yml) in scope; shared by life/index.md and lab.md's Album demo.{% endcomment %}        <button type="button" class="photo-slide" data-photo-open data-full="{{ photo.src }}" data-caption="{{ photo.caption | default: '' | escape }}" data-location="{{ photo.location | default: '' | escape }}" data-date="{{ photo.date | default: '' | escape }}">
+          <img alt="{{ photo.alt | default: '' }}" decoding="async" width="170" height="170" draggable="false" onerror="this.closest('.photo-slide').classList.add('photo-slide-broken')" data-src="{{ photo.src }}"{% if photo.offsetY %} style="--offset-y: {{ photo.offsetY }}px"{% endif %}>
+          <span class="photo-slide-scrim" aria-hidden="true"></span>
+          {% if photo.location or photo.date %}
+          <span class="photo-slide-meta" aria-hidden="true">
+            {% if photo.location %}<strong>{{ photo.location }}</strong>{% endif %}
+            {% if photo.date %}{{ photo.date }}{% endif %}
+          </span>
+          {% endif %}
+        </button>

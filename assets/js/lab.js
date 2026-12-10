@@ -101,12 +101,19 @@
   // ---- Lazy-load each demo's real script only once it's on screen -----
   var loadedScripts = {};
 
+  // data-lazy-src may list several scripts, space-separated (the Album demo
+  // needs both the coverflow and the lightbox); async=false keeps them
+  // executing in the listed order even though they're inserted dynamically.
   function loadDemoScript(stage) {
     var src = stage.getAttribute("data-lazy-src");
     if (!src) return;
-    var s = document.createElement("script");
-    s.src = src;
-    stage.appendChild(s);
+    src.split(/\s+/).forEach(function (one) {
+      if (!one) return;
+      var s = document.createElement("script");
+      s.src = one;
+      s.async = false;
+      stage.appendChild(s);
+    });
   }
 
   function initLazyDemos() {
@@ -140,7 +147,12 @@
         var tpl = document.querySelector('[data-demo-template="' + id + '"]');
         if (!demo) return;
         if (tpl) {
+          // The template and the Replay button live inside the demo too, so
+          // put them back after the reset, or Replay only ever works once.
+          var controls = demo.querySelector(":scope > .lab-demo-controls");
           demo.innerHTML = tpl.innerHTML;
+          demo.insertBefore(tpl, demo.firstChild);
+          if (controls) demo.appendChild(controls);
         }
         loadedScripts[id] = true;
         loadDemoScript(demo);
@@ -238,6 +250,8 @@
       var head = card.querySelector(".lab-card-head");
       if (!head) return;
       var demo = findDemo(card);
+      // Reference-only cards (Kiddo) have neither a demo nor code to open.
+      if (!demo && !card.querySelector(":scope > .lab-card-code")) return;
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "lab-view-btn";
@@ -313,6 +327,12 @@
   }
 
   function onModalKeydown(e) {
+    // A site overlay opened from a demo inside this modal (photo lightbox,
+    // a game, the contact form: all .contact-modal, z-index above this one)
+    // handles its own Escape and focus trap. Without this, one Escape would
+    // close both and Tab would get pulled back here.
+    var inOverlay = e.target && e.target.closest && e.target.closest(".contact-modal");
+    if (inOverlay || document.querySelector(".contact-modal:not([hidden])")) return;
     if (e.key === "Escape") {
       closeLabModal();
       return;

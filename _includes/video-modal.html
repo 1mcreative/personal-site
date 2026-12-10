@@ -1,0 +1,19 @@
+{% comment %}Shared by life/index.md and lab.md (Video Cards demo); keep the data-* hooks video-modal.js reads.{% endcomment %}<!-- Video lightbox — see assets/js/video-modal.js and its own comment in
+     personal.css. Reuses .contact-modal/.photo-modal-close rather than
+     building a second modal language. -->
+<div class="contact-modal" data-video-modal hidden>
+  <div class="contact-modal-backdrop" data-video-close></div>
+  <div class="video-modal-figure" role="dialog" aria-modal="true" aria-label="Video">
+    <button type="button" class="photo-modal-close" data-video-close aria-label="Close">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <div class="video-modal-frame" data-video-modal-frame></div>
+    <p class="video-modal-title" data-video-modal-title></p>
+    <a class="video-modal-external" data-video-modal-link href="#" target="_blank" rel="noopener">
+      Watch on YouTube
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </a>
+  </div>
+</div>

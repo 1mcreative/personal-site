@@ -268,16 +268,7 @@ permalink: /life/
              index-window lazy-loading instead, which doesn't depend on
              viewport geometry at all. -->
         {% for photo in trip.items %}
-        <button type="button" class="photo-slide" data-photo-open data-full="{{ photo.src }}" data-caption="{{ photo.caption | default: '' | escape }}" data-location="{{ photo.location | default: '' | escape }}" data-date="{{ photo.date | default: '' | escape }}">
-          <img alt="{{ photo.alt | default: '' }}" decoding="async" width="170" height="170" draggable="false" onerror="this.closest('.photo-slide').classList.add('photo-slide-broken')" data-src="{{ photo.src }}"{% if photo.offsetY %} style="--offset-y: {{ photo.offsetY }}px"{% endif %}>
-          <span class="photo-slide-scrim" aria-hidden="true"></span>
-          {% if photo.location or photo.date %}
-          <span class="photo-slide-meta" aria-hidden="true">
-            {% if photo.location %}<strong>{{ photo.location }}</strong>{% endif %}
-            {% if photo.date %}{{ photo.date }}{% endif %}
-          </span>
-          {% endif %}
-        </button>
+{% include photo-slide.html %}
         {% endfor %}
       </div>
     </div>
@@ -291,66 +282,6 @@ permalink: /life/
   {% endif %}
 </section>
 
-<!-- Photo lightbox — photo only, no surrounding card (direct feedback:
-     "remove whole card concept... show only photo with rounded corners").
-     Reuses .contact-modal's own fixed-overlay fade shell (tokens.css), but
-     NOT .contact-modal-panel — that's the glass "card" being removed here.
-     .photo-modal-figure is the flex-centered child instead, and every
-     control (close/info/download/dots) floats directly on the image.
-     Content is populated per-click from whichever .photo-slide button was
-     pressed (assets/js/photo-modal.js) rather than one modal per photo.
-     Prev/Next are gone as visible buttons — see assets/js/photo-modal.js
-     for the edge-hover-cursor + click-the-edge replacement and the
-     keyboard-arrow fallback this hint describes. -->
-<div class="contact-modal" data-photo-modal hidden>
-  <div class="contact-modal-backdrop" data-photo-close></div>
-  <p class="sr-only" id="photo-modal-hint">Use the left and right arrow keys, or click near either edge of the photo, to browse.</p>
-  <div class="photo-modal-figure" role="dialog" aria-modal="true" aria-label="Photo" aria-describedby="photo-modal-hint">
-    <button type="button" class="photo-modal-close" data-photo-close aria-label="Close">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-      </svg>
-    </button>
-    <img class="photo-modal-image" data-photo-modal-image alt="" onerror="this.classList.add('photo-modal-image-broken')">
-    <div class="photo-modal-cursor" data-photo-cursor aria-hidden="true">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </div>
-    <div class="photo-modal-info-panel" data-photo-info-panel hidden>
-      <p class="photo-modal-caption" data-photo-modal-caption></p>
-      <dl class="photo-modal-meta" data-photo-modal-meta></dl>
-    </div>
-    <div class="photo-modal-toolbar">
-      <button type="button" class="photo-modal-tool-btn" data-photo-info aria-expanded="false" aria-label="Photo details">
-        <!-- No outer circle on the glyph itself — the button's own round
-             glass background already frames it, so a second stroked
-             circle on top just doubled up as a cluttered ring-in-a-ring.
-             A solid dot+bar reads as a clean "i" on its own. -->
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="7.3" r="1.9" fill="currentColor"/><rect x="10.4" y="10.8" width="3.2" height="8.4" rx="1.6" fill="currentColor"/></svg>
-      </button>
-      <div class="photo-modal-dots" data-photo-dots aria-hidden="true"></div>
-      <button type="button" class="photo-modal-tool-btn" data-photo-download aria-label="Request the full-resolution photo">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5v10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7.3 10.2L12 15l4.7-4.8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 18.8h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
-      </button>
-    </div>
-  </div>
-</div>
+{% include photo-modal.html %}
 
-<!-- Video lightbox — see assets/js/video-modal.js and its own comment in
-     personal.css. Reuses .contact-modal/.photo-modal-close rather than
-     building a second modal language. -->
-<div class="contact-modal" data-video-modal hidden>
-  <div class="contact-modal-backdrop" data-video-close></div>
-  <div class="video-modal-figure" role="dialog" aria-modal="true" aria-label="Video">
-    <button type="button" class="photo-modal-close" data-video-close aria-label="Close">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-      </svg>
-    </button>
-    <div class="video-modal-frame" data-video-modal-frame></div>
-    <p class="video-modal-title" data-video-modal-title></p>
-    <a class="video-modal-external" data-video-modal-link href="#" target="_blank" rel="noopener">
-      Watch on YouTube
-      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    </a>
-  </div>
-</div>
+{% include video-modal.html %}

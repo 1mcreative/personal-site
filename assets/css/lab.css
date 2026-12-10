@@ -222,6 +222,18 @@
   background: #0f1419;
 }
 
+/* Demos borrow .theme-personal for /life/'s colors and scoped component
+   styles, but on /life/ that class sits on <body> and also makes it the page's
+   scroll container (100svh tall, scroll-snap). Undo that part here, or each
+   such demo grows to a full viewport tall. Two classes, so it wins over
+   personal.css, which loads after this file. */
+.lab-demo.theme-personal {
+  height: auto;
+  overflow: hidden;
+  scroll-snap-type: none;
+  scroll-behavior: auto;
+}
+
 /* Demos that are full-viewport-fixed on the real site (the intro splash,
    the "keep going" pill, page-corner/portal-orb) need their positioning
    context contained to just this box instead of the real page — .lab-demo
@@ -252,6 +264,26 @@
   background: rgba(255, 255, 255, 0.9);
   color: var(--text);
   cursor: pointer;
+}
+
+/* Centered "Start the demo" for the GPU-heavy demos (the black holes and
+   accretion disc), which wait for a click instead of all rendering at once
+   whenever their section scrolls by. */
+.lab-start-btn {
+  font-size: 0.9rem;
+  padding: 0.6rem 1.2rem;
+  min-height: 44px;
+}
+
+/* .offset-btn's fluid padding drops a <button> to 40px on phones. */
+.lab-demo .offset-btn {
+  min-height: 44px;
+}
+
+/* Kiddo's card has no demo or code, so its terms line is the card's last
+   element and needs the bottom padding .lab-card-actions normally gives. */
+.lab-card-terms {
+  padding-bottom: var(--space-2);
 }
 
 @media (pointer: coarse) {
