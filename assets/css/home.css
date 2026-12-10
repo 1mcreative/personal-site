@@ -2357,7 +2357,7 @@ html.dissolving .hero > * {
 
 /* .joke-hint (assets/js/joke-easter-egg.js) — a one-time nudge toward
    the "press J" easter egg for desktop visitors who haven't found it,
-   10s after page load. Bottom-right: the one corner nothing else on
+   12 seconds after the name intro. Bottom-right: the one corner nothing else on
    this page claims (.hero-copyright owns bottom-left, .scroll-cue owns
    bottom-center, .life-pull-btn sits at the right edge but vertically
    centered, not at the bottom). Same glass-pill language as
