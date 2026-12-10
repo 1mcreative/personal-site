@@ -16,7 +16,8 @@ sitemap: false
      Each demo gets its own document, so none of that leaks onto /lab/.
      Life Intro and Globe Focus-Zoom also live here: each needs a whole page
      of its own (the intro drives the nav, heading and side nav; the zoom
-     scales the globe up until it fills the frame).
+     scales the globe up until it fills the frame). So do the scripts that
+     work on the page's one header, footer, side nav or status dock.
      The query string only picks a key from DEMOS below, never a path.
      lab-dissolve-demo.html is the older single-demo version of this. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,6 +25,7 @@ sitemap: false
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,500&display=optional" rel="stylesheet">
 <link rel="stylesheet" href="{{ '/assets/css/tokens.css' | relative_url }}">
 <link rel="stylesheet" href="{{ '/assets/css/home.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/css/professional.css' | relative_url }}">
 <link rel="stylesheet" href="{{ '/assets/css/personal.css' | relative_url }}">
 <style>
   html, body { margin: 0; height: 100%; }
@@ -43,6 +45,20 @@ sitemap: false
     pointer-events: none;
     user-select: none;
   }
+  /* Glass Nav: colored blocks to scroll under the header, so the glass has something to show. */
+  .lab-frame-tiles { display: grid; gap: 14px; padding: 96px 20px 40px; }
+  .lab-frame-tiles p { margin: 0; text-align: center; font-size: 0.9rem; color: var(--muted); }
+  .lab-frame-tiles span { height: 84px; border-radius: 14px; background: #1d4ed8; }
+  .lab-frame-tiles span:nth-of-type(3n+2) { background: #6ec1ff; }
+  .lab-frame-tiles span:nth-of-type(3n) { background: #f59e0b; }
+  /* Section Nav: placeholder sections have no real content to make them tall,
+     so each fills the frame (one icon lit at a time), clear of the icons. */
+  .lab-frame-sections .life-section { min-height: 100svh; padding-left: var(--nav-clearance); }
+  /* Status Dock: on a phone the lab card is narrower than any screen the dock
+     was built for, so the bar drops its side margins and shrinks to fit. */
+  @media (max-width: 330px) { .hero-status { max-width: none; zoom: 0.8; } }
+  /* Sticky Icon Labels: the footer's icon row on its own, centered. */
+  .lab-frame-footer { min-height: 100%; display: flex; align-items: center; justify-content: center; margin: 0; padding: 0 1rem; border: 0; }
 </style>
 </head>
 <body>
@@ -64,11 +80,7 @@ sitemap: false
       <h1>Your heading</h1>
       <p>A short line under it.</p>
     </div>
-    <nav class="section-nav" aria-label="Demo sections">
-      <a href="#" class="section-nav-link" data-section="instagram" aria-label="Instagram"><span class="section-nav-icon">{% include instagram-glyph.svg %}</span></a>
-      <a href="#" class="section-nav-link" data-section="youtube" aria-label="YouTube"><span class="section-nav-icon">{% include youtube-glyph.svg %}</span></a>
-      <a href="#" class="section-nav-link" data-section="album" aria-label="Photo album"><span class="section-nav-icon">{% include album-glyph.svg %}</span></a>
-    </nav>
+    {% include section-nav.html %}
   </main>
 </template>
 <template id="demo-globe-zoom">
@@ -77,6 +89,36 @@ sitemap: false
       <canvas class="hero-globe-canvas"></canvas>
     </div>
   </div>
+</template>
+<template id="demo-status-dock">
+  {% include status-dock.html %}
+</template>
+<template id="demo-glass-nav">
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#">Logo</a>
+      <nav aria-label="Demo">
+        <a class="offset-btn" href="#">Next</a>
+      </nav>
+    </div>
+  </header>
+  <main class="lab-frame-tiles">
+    <p>Scroll down, then back up.</p>
+    <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+  </main>
+</template>
+<template id="demo-section-nav">
+  {% include section-nav.html %}
+  <main id="main" class="lab-frame-sections">
+    <section class="life-section" id="instagram"><h2>Instagram</h2><p>Posts would go here.</p></section>
+    <section class="life-section" id="youtube"><h2>YouTube</h2><p>Videos would go here.</p></section>
+    <section class="life-section" id="album"><h2>Photo album</h2><p>Photos would go here.</p></section>
+  </main>
+</template>
+<template id="demo-footer-tip">
+  <footer class="site-footer lab-frame-footer">
+    {% include footer-links.html %}
+  </footer>
 </template>
 <script>
 (function () {
@@ -99,6 +141,43 @@ sitemap: false
     }, 1200);
   }
 
+  // hero.js reads any scroll or swipe as "open the résumé". This frame only
+  // shows the dock, so those gestures stop at the window before hero.js's own
+  // window listeners hear them. The dock's tour plays once per visit, so the
+  // demo forgets it was seen.
+  function dockOnly() {
+    ["wheel", "touchmove"].forEach(function (type) {
+      window.addEventListener(type, function (e) { e.stopPropagation(); }, { capture: true, passive: true });
+    });
+    try { sessionStorage.removeItem("statusDockSeen"); } catch (e) {}
+  }
+  // The homepage sends this once its intro splash is gone: the clock waves
+  // and the tour starts.
+  function introDone() {
+    setTimeout(function () {
+      window.heroIntroDone = true;
+      document.dispatchEvent(new Event("hero:intro-done"));
+    }, 600);
+  }
+  // The icons are the footer's real links; here they only show their names.
+  function linksOff() {
+    document.addEventListener("click", function (e) {
+      if (e.target.closest("a")) e.preventDefault();
+    });
+  }
+
+  // In a frame, following a #link also scrolls the lab page around it, so the
+  // icons scroll just this frame (body is the scroller on .theme-personal).
+  function jumpInFrame() {
+    document.addEventListener("click", function (e) {
+      var link = e.target.closest(".section-nav-link");
+      var target = link && document.getElementById(link.getAttribute("data-section"));
+      if (!target) return;
+      e.preventDefault();
+      document.body.scrollTo({ top: document.body.scrollTop + target.getBoundingClientRect().top });
+    });
+  }
+
   var DEMOS = {
     "click-reticle": { theme: "theme-personal", html: '<p class="lab-frame-hint">Click anywhere in here.</p>', js: "click-effects.js" },
     "joke": { theme: "theme-home", html: '<p class="lab-frame-hint">Click in here, then press J.</p>', js: "joke-easter-egg.js" },
@@ -106,7 +185,11 @@ sitemap: false
     "black-hole": { theme: "theme-personal", html: hero, js: "black-hole.js", webgpu: true },
     "accretion-disc": { theme: "theme-personal", html: hero, js: "accretion-disc.js" },
     "life-intro": { theme: "theme-personal js-intro", tpl: "demo-life-intro", js: ["black-hole-lite.js", "life-intro.js"] },
-    "globe-zoom": { theme: "theme-home", tpl: "demo-globe-zoom", js: ["globe.js"], after: zoomToMarker }
+    "globe-zoom": { theme: "theme-home", tpl: "demo-globe-zoom", js: ["globe.js"], after: zoomToMarker },
+    "status-dock": { theme: "theme-home", tpl: "demo-status-dock", setup: dockOnly, js: ["hero.js", "geo-locate.js", "weather.js", "distance.js", "status-dock.js"], after: introDone },
+    "glass-nav": { theme: "theme-professional", tpl: "demo-glass-nav", setup: linksOff, js: ["nav-autohide.js"] },
+    "section-nav": { theme: "theme-personal", tpl: "demo-section-nav", setup: jumpInFrame, js: ["section-nav.js"] },
+    "footer-tip": { theme: "theme-professional", tpl: "demo-footer-tip", setup: linksOff, js: ["footer-tip.js"] }
   };
   var demo = DEMOS[new URLSearchParams(location.search).get("demo")];
   if (!demo) return;
@@ -116,6 +199,7 @@ sitemap: false
     document.body.insertAdjacentHTML("beforeend", '<p class="lab-frame-hint">This one needs WebGPU, which this browser doesn\'t have.</p>');
     return;
   }
+  if (demo.setup) demo.setup();
   if (demo.tpl) document.body.appendChild(document.getElementById(demo.tpl).content.cloneNode(true));
   else document.body.insertAdjacentHTML("beforeend", demo.html);
   var names = [].concat(demo.js);

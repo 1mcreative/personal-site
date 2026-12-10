@@ -19,17 +19,7 @@ permalink: /life/
   <p>Mostly Instagram. Occasionally something weirder.</p>
 </div>
 
-<nav class="section-nav" aria-label="Jump to section">
-  <a href="#instagram" class="section-nav-link" data-section="instagram" aria-label="Instagram" title="Instagram">
-    <span class="section-nav-icon">{% include instagram-glyph.svg %}</span>
-  </a>
-  <a href="#youtube" class="section-nav-link" data-section="youtube" aria-label="YouTube" title="YouTube">
-    <span class="section-nav-icon">{% include youtube-glyph.svg %}</span>
-  </a>
-  <a href="#album" class="section-nav-link" data-section="album" aria-label="Photo album" title="Photo album">
-    <span class="section-nav-icon">{% include album-glyph.svg %}</span>
-  </a>
-</nav>
+{% include section-nav.html %}
 
 <section class="life-section" id="instagram">
   <h2>Instagram</h2>
