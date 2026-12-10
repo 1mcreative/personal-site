@@ -50,6 +50,7 @@ async function postsForToken(token) {
         permalink: item.permalink,
         imageUrl: imageUrl,
         caption: item.caption || "",
+        mediaType: item.media_type,
         timestamp: item.timestamp,
         account: account.username
       });
