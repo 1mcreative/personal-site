@@ -2389,7 +2389,7 @@ host.addEventListener("pointermove", function (e) {
       <div class="lab-card-head">
         <h3>Globe</h3>
       </div>
-      <p class="lab-card-desc">A hand-rolled WebGL rotating dot-sphere, no Three.js, by explicit choice. Dots trace real continent shapes from a land mask baked in at build time (Natural Earth data, rasterized once via a Python ray-casting script, no runtime fetch), with a Bengaluru marker in amber. Drag with a mouse or trackpad to rotate; momentum decays before auto-rotate resumes. Touch doesn't drag it. On the real homepage that used to swallow the swipe gesture that opens the résumé/life pages, so touch input is ignored here and the sphere just auto-rotates on its own.</p>
+      <p class="lab-card-desc">A hand-rolled WebGL rotating dot-sphere, no Three.js, by explicit choice. Dots trace real continent shapes from a land mask baked in at build time (Natural Earth data, rasterized once via a Python ray-casting script, no runtime fetch), with an amber marker. Drag with a mouse or trackpad to rotate; momentum decays before auto-rotate resumes. Touch doesn't drag it. On the real homepage that used to swallow the swipe gesture that opens the résumé/life pages, so touch input is ignored here and the sphere just auto-rotates on its own.</p>
       <div class="lab-demo lab-demo-tall" data-demo-id="globe" data-lazy-src="/assets/js/globe.js">
         <template data-demo-template="globe">
           <div class="hero-globe" aria-hidden="true" style="position:relative; width:min(70%,320px); left:auto; bottom:auto; transform:none;">
@@ -3430,22 +3430,16 @@ location.href = "/wherever";</code></pre>
         <h3>Globe: Focus-Zoom-to-Marker</h3>
       </div>
       <p class="lab-card-desc">An exit transition built into the Globe (above): spin the sphere to bring a specific marker to front-center (solved analytically from its lat/lng, not searched), then zoom the camera into it until its color fills the screen. A double-<code>requestAnimationFrame</code> guard makes sure the final frame actually paints before anything navigates (a real Chrome-only bug: it didn't wait for this without that guard). Two later fixes keep the huge marker crisp instead of blurry: the fragment shader's soft edge tightens as the marker grows (a fixed fraction of a tiny dot's radius is invisible, but the same fraction of a screen-filling circle is a visible soft ring), and the canvas itself renders at 4x its normal resolution for the duration of the zoom, since the CSS scale that blows the whole element up to cover the viewport otherwise has to stretch a much lower-resolution source than it needs to.</p>
-      <div class="lab-demo" style="padding:1.5rem; text-align:center;">
-        <button class="lab-btn" style="position:static;" id="lab-globe-zoom-btn">Zoom to marker (on the Globe demo above ↑)</button>
+      <div class="lab-demo" style="padding:0; min-height:300px;" data-demo-id="globe-zoom">
+        <template data-demo-template="globe-zoom">
+          <iframe src="/lab-frame.html?demo=globe-zoom" style="width:100%; height:300px; border:0; display:block;" title="Globe Focus-Zoom demo"></iframe>
+        </template>
+        <button class="lab-btn lab-start-btn" data-replay="globe-zoom">Start the demo</button>
+        <div class="lab-demo-controls">
+          <button class="lab-btn" data-replay="globe-zoom">Replay</button>
+        </div>
       </div>
-      <script>
-        (function () {
-          var btn = document.getElementById("lab-globe-zoom-btn");
-          if (!btn) return;
-          btn.addEventListener("click", function () {
-            if (typeof window.globeFocusMarker === "function") {
-              window.globeFocusMarker(function () {});
-            } else {
-              btn.textContent = "Scroll to the Globe demo above first";
-            }
-          });
-        })();
-      </script>
+      <p class="lab-code-note">Press Start. After a moment the globe turns to bring the amber dot to the front, then zooms in on it until amber fills the box. On the homepage this plays when you scroll down, just before the résumé opens.</p>
       <div class="lab-card-actions">
         <button class="lab-copy-btn" data-copy-target="snippet-globe-zoom">Copy the trigger snippet</button>
       </div>
@@ -3540,7 +3534,7 @@ setTimeout(function () {
         <h3>Life Wipe: Dot-to-Bubble</h3>
       </div>
       <p class="lab-card-desc">Click the Life Pull Button (above) or swipe left on the real homepage, and a circle grows from that exact dot until it covers the whole screen, then navigates. One <code>clip-path: circle()</code>, not a multi-property choreography: the center point never moves, so only the radius needs to animate, computed by hand as the distance from that center to whichever screen corner is farthest away, the same idea as <code>clip-path</code>'s own <code>farthest-corner</code> keyword, worked out manually since a transition needs two real numbers to interpolate between, not a keyword on one end. An earlier version split a rectangular sweep across several <code>@property</code>-registered custom properties for independent timing; on a browser without <code>@property</code> support that silently stopped animating at all, reported directly as "the transition is very fast and unable to see it happening." A single circle radius needs no such registration.</p>
-      <div class="lab-demo lab-demo-dark">
+      <div class="lab-demo">
         <a class="life-pull-btn" href="#" onclick="return false;" id="lab-life-wipe-btn" style="position:absolute; top:50%;" aria-label="Expand">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M15 4L7 12l8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -3579,6 +3573,10 @@ setTimeout(function () {
             demo.classList.add("life-wipe-active");
             if (expanded) {
               setClip(REST_R);
+              // Back under the dot once it has shrunk, or it hides the arrow.
+              setTimeout(function () {
+                if (!expanded) demo.classList.remove("life-wipe-active");
+              }, 650);
             } else {
               var m = measure();
               var dx = Math.max(m.cx, m.w - m.cx);
@@ -3635,7 +3633,16 @@ function goToLife() {
         <h3>Life Intro</h3>
       </div>
       <p class="lab-card-desc">How <code>/life/</code> loads: a black screen, then the black hole grows out of its own center, followed by the nav, the heading, and the side nav's icons one at a time. The grow waits for the black hole's first real frame instead of a guessed timer, because that first frame can take anywhere from a few hundred milliseconds to several seconds depending on the graphics card. If anything stalls, a CSS-only failsafe shows the page after six seconds anyway.</p>
-      <p class="lab-code-note">See it on <a href="/life/">/life/</a>. It drives that page's own elements, so there's no separate copy here.</p>
+      <div class="lab-demo lab-demo-dark" style="padding:0; min-height:360px;" data-demo-id="life-intro">
+        <template data-demo-template="life-intro">
+          <iframe src="/lab-frame.html?demo=life-intro" style="width:100%; height:360px; border:0; display:block;" title="Life Intro demo"></iframe>
+        </template>
+        <button class="lab-btn lab-start-btn" data-replay="life-intro">Start the demo</button>
+        <div class="lab-demo-controls" style="top:auto; bottom:0.5rem;">
+          <button class="lab-btn" data-replay="life-intro">Replay</button>
+        </div>
+      </div>
+      <p class="lab-code-note">Press Start to watch it with placeholder text, or see the real one on <a href="/life/">/life/</a>. Without WebGPU the black hole is skipped, and the rest plays after a short wait.</p>
       <div class="lab-card-actions">
         <button class="lab-copy-btn" data-copy-url="/assets/js/life-intro.js">Copy JS</button>
       </div>
