@@ -142,7 +142,7 @@ function setOpen(open) {
   panel.hidden = !open;
   btn.setAttribute("aria-expanded", String(open));
   panel.style.width = "";
-  if (open) { if (Date.now() >= lockUntil) setMood("happy"); msg.textContent = tip[0]; fit(); speak(tip[0]); }
+  if (open) { if (Date.now() >= lockUntil) setMood("happy"); newsSeen(); msg.textContent = tip[0]; fit(); speak(tip[0]); }
 }
 nav.addEventListener("mouseover", function (e) { if (e.target.closest("a")) flash("excited", 900); });
 var fact = Math.floor(Math.random() * FACTS.length);
@@ -336,3 +336,42 @@ setTimeout(function () {
   if (store("kiddo-clicked")) return;
   quip(choose(["Psst. Click me, I'm friendlier than I look.", "Still here. Click me if you want a tour.", "I know where everything is. Just click me."]), "wink", 3000, true);
 }, 40000);
+
+// News from the page: the homepage's sky-event.js leaves
+// window.kiddoNews = { text, label, card, badge } and fires "kiddo:news".
+// The card is the first thing in the open panel, the badge sits on Kiddo until
+// the panel has been opened (so the news can be found again after the bubble
+// is gone), and the text is said once per session, eyes up, after the hello
+// and the homepage's press-J hint (about 14s in), so one thing talks at a time.
+var newsAt = Date.now() + (store("kiddo-greeted") ? 4500 : 22000), newsBox;
+function news() {
+  var n = window.kiddoNews;
+  if (!n || newsBox) return;
+  newsBox = $("div", "site-guide-news");
+  newsBox.appendChild(n.card);
+  panel.insertBefore(newsBox, panel.firstChild);
+  if (store("kiddo-news-seen") !== n.text) {
+    btn.appendChild(n.badge);
+    btn.setAttribute("aria-label", "Site guide. " + n.label);
+    hop();
+  }
+  if (panel.classList.contains("is-open")) { newsSeen(); fit(); }
+  if (store("kiddo-news") === n.text) return;
+  setTimeout(function tell() {
+    if (store("kiddo-news-seen") === n.text) return;
+    if (panel.classList.contains("is-open") || document.querySelector("[data-slice-blade-modal]:not([hidden]), .joke-hint")) return setTimeout(tell, 2000);
+    store("kiddo-news", n.text);
+    quip(n.text, "excited", 3000, true); hop();
+    if (!reduce) eyes.style.transform = "translate(0,-3.5px)";
+  }, Math.max(0, newsAt - Date.now()));
+}
+// Opening the panel shows the card, so the badge has done its job.
+function newsSeen() {
+  var n = window.kiddoNews;
+  if (!n || !n.badge.isConnected) return;
+  store("kiddo-news-seen", n.text);
+  n.badge.remove();
+  btn.setAttribute("aria-label", "Site guide");
+}
+document.addEventListener("kiddo:news", news);
+news();

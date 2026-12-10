@@ -1638,6 +1638,9 @@ p {
 .site-guide-panel.is-open nav { display: flex; flex-direction: column; gap: 8px; }
 .site-guide-panel.is-open .site-guide-more { display: flex; }
 .site-guide-panel:not(.is-open) { pointer-events: none; }
+/* News a page hands Kiddo (guide.js): a card at the top of the open panel only. */
+.site-guide-news { display: none; }
+.site-guide-panel.is-open .site-guide-news { display: block; margin-bottom: 10px; }
 /* Options are buttons (pill, tint, arrow), not text links: no underline. */
 .site-guide-panel a, .site-guide-more { display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 14px; border: 1px solid rgba(255,255,255,0.3); border-radius: 14px; background: color-mix(in srgb, var(--accent) 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, white 14%, transparent); color: var(--text) !important; font: inherit; font-weight: 600; text-align: left; text-decoration: none !important; cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1); }
 .site-guide-panel a::after { content: "\2192"; color: var(--accent); }
