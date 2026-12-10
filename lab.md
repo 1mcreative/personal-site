@@ -2532,12 +2532,12 @@ host.addEventListener("pointermove", function (e) {
       </div>
       <p class="lab-card-desc">A flashlight sweep: text is fully transparent at rest, and a small circle of full brightness follows the cursor via a <code>mask-image</code> radial-gradient tied to <code>--spot-x</code>/<code>--spot-y</code>. Two identical text layers (dim + bright) have to share every font metric: a weight mismatch between them is what "misaligned" looked like the one time it broke.</p>
       <div class="lab-demo" style="padding:2rem;">
-        <a class="spotlight-text spotlight-ready" href="#" onclick="return false;" data-spotlight style="position:static; max-width:none;">
+        <a class="spotlight-text" href="#" onclick="return false;" data-spotlight style="position:relative; max-width:none;">
           <span class="spotlight-dim">I left the interesting parts out of the résumé.</span>
           <span class="spotlight-bright" aria-hidden="true">I left the interesting parts out of the résumé.</span>
         </a>
       </div>
-      <p class="lab-code-note">Move your cursor over the text. Try the dark-on-white demo card above too; the mask needs zero JS beyond setting <code>--spot-x</code>/<code>--spot-y</code> on pointermove.</p>
+      <p class="lab-code-note">Move your cursor over the text. It rests as a faint trace here so you can find it; on the homepage it stays fully invisible until the cursor lands on it. Touch screens can't hover, so they get the plain text. The mask needs no JS beyond setting <code>--spot-x</code>/<code>--spot-y</code> on pointermove.</p>
       <div class="lab-card-actions">
         <button class="lab-copy-btn" data-copy-target="snippet-spotlight">Copy HTML + CSS + JS</button>
       </div>
@@ -2554,6 +2554,7 @@ host.addEventListener("pointermove", function (e) {
   inherits: true;
   initial-value: 0px;
 }
+.spotlight-text { position: relative; display: inline-block; } /* the bright layer sits on top of this box */
 .spotlight-dim, .spotlight-bright { display: block; margin: 0; font: inherit; }
 .spotlight-dim { color: transparent; } /* or var(--muted) if you want a faint fallback */
 .spotlight-bright {
@@ -2571,6 +2572,7 @@ host.addEventListener("pointermove", function (e) {
 &lt;/style&gt;
 
 &lt;script&gt;
+var el = document.querySelector(".spotlight-text");
 if (matchMedia("(hover: hover)").matches) {
   el.addEventListener("pointermove", function (e) {
     var r = el.getBoundingClientRect();
@@ -2770,7 +2772,7 @@ if (matchMedia("(hover: hover)").matches) {
       </div>
       <p class="lab-card-desc">A small dark circle that bulges seamlessly out of an edge rather than floating near it: the circle's own center sits exactly on the boundary, so only its left half ever renders; the boundary itself does the clipping, no <code>clip-path</code> needed. That silhouette is zero-width at the top and bottom and widest at the vertical middle. Exactly the shape I was asked for. This dot is also the exact starting point for the bubble-expand transition below: the two are one continuous idea, not a button plus an unrelated effect.</p>
       <div class="lab-demo">
-        <a class="life-pull-btn" href="#" onclick="return false;" style="position:absolute; top:50%; right:-20px; transform:translateY(-50%);" aria-label="Pull to see the next page">
+        <a class="life-pull-btn" href="#" onclick="return false;" style="position:absolute; top:50%;" aria-label="Pull to see the next page">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M15 4L7 12l8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
@@ -2960,7 +2962,7 @@ if (matchMedia("(hover: hover)").matches) {
       </div>
       <p class="lab-card-desc">Hovering the name bolds it: genuine variable-font interpolation (not synthetic bolding), which needed Fraunces' loaded weight range widened to 400–900 first. That's the entire trick: one <code>:hover</code> rule, one wider font-weight axis.</p>
       <div class="lab-demo" style="padding:2rem;">
-        <span class="dynamic-weight" style="font-family:'Fraunces',Georgia,serif; font-size:2.5rem; font-weight:700;">Hover me</span>
+        <span class="dynamic-weight" style="font-family:'Fraunces',Georgia,serif; font-size:2.5rem;">Hover me</span>
       </div>
       <div class="lab-card-actions">
         <button class="lab-copy-btn" data-copy-target="snippet-dynamic-weight">Copy CSS</button>
@@ -3539,7 +3541,7 @@ setTimeout(function () {
       </div>
       <p class="lab-card-desc">Click the Life Pull Button (above) or swipe left on the real homepage, and a circle grows from that exact dot until it covers the whole screen, then navigates. One <code>clip-path: circle()</code>, not a multi-property choreography: the center point never moves, so only the radius needs to animate, computed by hand as the distance from that center to whichever screen corner is farthest away, the same idea as <code>clip-path</code>'s own <code>farthest-corner</code> keyword, worked out manually since a transition needs two real numbers to interpolate between, not a keyword on one end. An earlier version split a rectangular sweep across several <code>@property</code>-registered custom properties for independent timing; on a browser without <code>@property</code> support that silently stopped animating at all, reported directly as "the transition is very fast and unable to see it happening." A single circle radius needs no such registration.</p>
       <div class="lab-demo lab-demo-dark">
-        <a class="life-pull-btn" href="#" onclick="return false;" id="lab-life-wipe-btn" style="position:absolute; top:50%; right:-20px; transform:translateY(-50%);" aria-label="Expand">
+        <a class="life-pull-btn" href="#" onclick="return false;" id="lab-life-wipe-btn" style="position:absolute; top:50%;" aria-label="Expand">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <path d="M15 4L7 12l8 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
