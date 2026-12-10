@@ -27,7 +27,9 @@
 
   var canvas = document.querySelector(".pixel-name-canvas");
   var plain = document.querySelector(".pixel-name-plain");
-  var hero = document.querySelector(".hero");
+  // The canvas's own container stands in for .hero where there isn't one
+  // (the Component Lab demo); on the homepage this still resolves to .hero.
+  var hero = canvas && (canvas.closest(".hero") || canvas.parentElement);
   if (!canvas || !plain || !hero) return;
 
   var ctx = canvas.getContext("2d");
@@ -65,7 +67,8 @@
     canvas.height = Math.round(cssH * dpr);
 
     var cs = getComputedStyle(plain);
-    color = cs.color;
+    // Once hidden the text is transparent; a resize re-sample keeps the first color.
+    if (!plain.classList.contains("pixel-name-hidden")) color = cs.color;
     var fontSpec = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
 
     var off = document.createElement("canvas");
