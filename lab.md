@@ -549,6 +549,7 @@ body {
         <div class="lab-demo" data-demo-id="pixel-drift" data-lazy-src="/assets/js/pixel-name.js">
           <template data-demo-template="pixel-drift">
             <canvas class="pixel-name-canvas" aria-hidden="true"></canvas>
+            <span class="pixel-name-plain" style="font-family:'Fraunces',Georgia,serif; font-size:2.5rem; font-weight:600;">Bhavesh</span>
           </template>
           <canvas class="pixel-name-canvas" aria-hidden="true"></canvas>
           <span class="pixel-name-plain" style="font-family:'Fraunces',Georgia,serif; font-size:2.5rem; font-weight:600;">Bhavesh</span>
