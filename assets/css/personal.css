@@ -695,6 +695,7 @@ html:has(body.theme-personal) {
 }
 
 .theme-personal .ig-feed-item {
+  position: relative;
   flex: 0 0 auto;
   width: var(--card-w);
   display: block;
@@ -726,15 +727,96 @@ html:has(body.theme-personal) {
   display: block;
 }
 
+/* Video / several-photos marker, the same cue Instagram's own grid uses.
+   Always visible, since touch has no hover to reveal it. */
+.theme-personal .ig-feed-badge {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+}
+
+.theme-personal .ig-feed-badge svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Caption and date inside the card over a dark fade, the same treatment as
+   .video-title on the YouTube cards. Two caption lines keep every card the
+   same height. */
+.theme-personal .ig-feed-meta {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 1.75rem 0.6rem 0.6rem;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent);
+  color: #fff;
+  line-height: 1.3;
+}
+
+.theme-personal .ig-feed-caption {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.theme-personal .ig-feed-date {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.72rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* The account link as the first card in the row, the way the YouTube rows
+   open with a channel card: it reuses .video-channel-card's styles but not
+   .video-card, so the YouTube hover and player scripts leave it alone.
+   Instagram's colors replace YouTube's red. */
+.theme-personal .ig-profile-card {
+  flex: 0 0 auto;
+  width: var(--card-w);
+  scroll-snap-align: start;
+  text-decoration: none;
+  transition: transform var(--speed) var(--ease);
+}
+
+.theme-personal .ig-profile-card:hover,
+.theme-personal .ig-profile-card:focus-visible {
+  transform: translateY(-4px) scale(1.03);
+}
+
+.theme-personal .ig-profile-card:hover .video-channel-card-inner,
+.theme-personal .ig-profile-card:focus-visible .video-channel-card-inner {
+  border-color: #e1306c;
+  box-shadow: 0 16px 36px -14px rgba(225, 48, 108, 0.45);
+}
+
+.theme-personal .ig-profile-card .video-channel-card-icon {
+  background: linear-gradient(45deg, #feda75, #e1306c 35%, #c13584 70%, #5851db);
+}
+
+.theme-personal .ig-profile-card:hover .video-channel-card-cta,
+.theme-personal .ig-profile-card:focus-visible .video-channel-card-cta {
+  color: #fff;
+}
+
 .theme-personal .ig-feed-error {
   text-align: center;
   padding: var(--space-4) 0;
   color: var(--muted);
 }
 
-/* Small, always-visible regardless of feed state — losing a direct path to
-   the real profiles (not just a specific post) would be a real regression
-   from what the handle cards used to guarantee. */
+/* Shown without JS and when the feed fails; once posts load, the profile
+   card at the start of the row takes over (instagram-feed.js hides this). */
 .theme-personal .ig-feed-links {
   margin-top: var(--space-2);
   text-align: center;
@@ -1699,5 +1781,16 @@ html:has(body.theme-personal) {
      already clears the nav with plenty of room once its 780px cap binds. */
   .theme-personal .life-section {
     padding-left: var(--nav-clearance);
+  }
+
+  /* That one-sided padding moves the section's center right by half its
+     width, so the full-width rows' calc(50% - 50vw) started 42px in and ran
+     42px past the right edge (the whole page scrolled sideways at 375px).
+     Pull them back by the same half. */
+  .theme-personal .life-section .ig-feed-grid,
+  .theme-personal .life-section .ig-feed-loading,
+  .theme-personal .life-section .photo-slider,
+  .theme-personal .life-section .video-grid {
+    margin-left: calc(50% - 50vw - var(--nav-clearance) / 2);
   }
 }
