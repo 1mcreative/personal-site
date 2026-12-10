@@ -3070,7 +3070,7 @@ if (matchMedia("(hover: hover)").matches) {
       <div class="lab-card-head">
         <h3>Joke on the Cursor</h3>
       </div>
-      <p class="lab-card-desc">Press J on the homepage and a one-line joke appears at your cursor, then follows it until you click. If you've been on the page for ten seconds with a mouse and haven't found it, a small hint suggests it, once per visit. The jokes come from JokeAPI's free, keyless endpoint, limited to safe one-liners.</p>
+      <p class="lab-card-desc">Press J on the homepage and a one-line joke appears at your cursor, then follows it until you click. If you've spent twelve seconds on the page with a mouse and haven't found it, a small hint suggests it, once per visit. The jokes come from JokeAPI's free, keyless endpoint, limited to safe one-liners.</p>
       <div class="lab-demo" style="padding:0; min-height:260px;">
         <iframe src="/lab-frame.html?demo=joke" loading="lazy" style="width:100%; height:260px; border:0; display:block;" title="Joke on the Cursor demo"></iframe>
       </div>

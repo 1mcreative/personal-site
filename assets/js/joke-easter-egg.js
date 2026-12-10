@@ -123,22 +123,29 @@
       });
   }
 
-  // A hint for desktop visitors who haven't found this on their own —
-  // shows once, 10s after page load, then fades out on its own; pressing
-  // J (the exact thing it suggests) dismisses it immediately too, since
-  // there's no point telling someone to do what they just did. Gated to
-  // real mouse/desktop use the same way spotlight-text already is
-  // (hover:hover + pointer:fine) — a keyboard-shortcut nudge means
-  // nothing to a touch-only visitor. Shown at most once per browser
-  // session (sessionStorage), so a reload or an already-discovered
-  // easter egg doesn't get nagged about again.
+  // A hint for desktop visitors who haven't found this on their own. Per
+  // direct request it comes 10-15 seconds after the site opens: the clock
+  // starts when the name intro hands over (hero:intro-done, from
+  // intro-sequence.js) and counts 12 seconds, only while the tab is
+  // visible. It used to be a plain 10s timer from page load, which kept
+  // running during the intro and in background tabs, so the hint showed up
+  // about 8 seconds after the page appeared, or sooner. It then fades out
+  // on its own; pressing J (the exact thing it suggests) cancels it or
+  // dismisses it, since there's no point telling someone to do what they
+  // just did. Gated to real mouse/desktop use the same way spotlight-text
+  // already is (hover:hover + pointer:fine), since a keyboard-shortcut nudge
+  // means nothing to a touch-only visitor. Shown at most once per browser
+  // session (sessionStorage), so a reload or an already-discovered easter
+  // egg doesn't get nagged about again.
   var HINT_SESSION_KEY = "jokeHintSeen";
-  var HINT_DELAY_MS = 10000;
+  var HINT_AFTER_S = 12;
   var HINT_VISIBLE_MS = 6000;
   var hintEl = null;
   var hintFadeTimer = null;
+  var hintDone = false;
 
   function markHintSeen() {
+    hintDone = true;
     try {
       sessionStorage.setItem(HINT_SESSION_KEY, "1");
     } catch (e) {
@@ -176,19 +183,29 @@
     hintFadeTimer = setTimeout(dismissHint, HINT_VISIBLE_MS);
   }
 
+  // One tick a second, counting only while the page is on screen. Pressing
+  // J first stops it (the old timer ignored that and showed the hint anyway).
+  function startHintClock() {
+    if (hintDone) return;
+    var seen = 0;
+    var clock = setInterval(function () {
+      if (hintDone) return clearInterval(clock);
+      if (document.hidden || ++seen < HINT_AFTER_S) return;
+      clearInterval(clock);
+      showHint();
+      markHintSeen();
+    }, 1000);
+  }
+
   if (window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-    var hintAlreadySeen = false;
     try {
-      hintAlreadySeen = sessionStorage.getItem(HINT_SESSION_KEY) === "1";
+      hintDone = sessionStorage.getItem(HINT_SESSION_KEY) === "1";
     } catch (e) {
-      hintAlreadySeen = false;
+      // sessionStorage unavailable: the hint may come back on a reload.
     }
-    if (!hintAlreadySeen) {
-      setTimeout(function () {
-        showHint();
-        markHintSeen();
-      }, HINT_DELAY_MS);
-    }
+    // The lab's demo frame has no name intro, so it counts from load.
+    if (window.heroIntroDone || !document.querySelector(".intro-splash")) startHintClock();
+    else document.addEventListener("hero:intro-done", startHintClock, { once: true });
   }
 
   document.addEventListener("keydown", function (e) {
