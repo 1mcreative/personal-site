@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // Writes assets/data/instagram-feed.json: a merged, newest-first list of posts from
-// every Instagram account the IG_TOKEN_* secrets can read, which the frontend fetches
-// same-origin. A self-hosted alternative to Behold.so, whose free tier covers 1 account
-// (this site needs 2). Run daily by .github/workflows/instagram-feed.yml.
+// every Instagram account the IG_TOKEN_* secrets can read. A self-hosted alternative to
+// Behold.so, whose free tier covers 1 account (this site needs 2). Run daily by
+// .github/workflows/instagram-feed.yml, which publishes the file to the
+// instagram-feed-data branch that the frontend reads.
 //
 // Tokens come from the Meta app dashboard: "API setup with unified login" > Generate
 // token. Those are system-user tokens, so they go to graph.facebook.com (graph.instagram.com
 // rejects them), and each token reports which Instagram account(s) it can read, so no
 // account IDs are configured. Verified with a real token: /me/assigned_instagram_accounts,
 // then /<id>/media. A media item's thumbnail_url only exists on VIDEO items (their media_url
-// is the video file, not an image). Instagram's image URLs are temporary (about 5 days),
+// is the video file, not an image). Instagram's image URLs are temporary (about 4 days),
 // which is why this runs daily. See INSTAGRAM_SETUP.md.
 
 const fs = require("fs");

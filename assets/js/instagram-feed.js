@@ -1,12 +1,18 @@
 // Self-hosted alternative to Behold.so, whose free tier only covers 1
 // connected Instagram account — this site needs 2. A scheduled GitHub
 // Action (.github/workflows/instagram-feed.yml, see scripts/fetch-instagram.js)
-// reads both accounts and writes their merged, timestamp-sorted
-// posts to assets/data/instagram-feed.json; this just fetches that
-// same-origin static file. No third-party service, no API key ever
-// touches the browser, no per-source limit.
+// reads both accounts and publishes their merged, timestamp-sorted
+// posts to the instagram-feed-data branch; this fetches that file.
+// No third-party service, no API key ever touches the browser, no
+// per-source limit.
 (function () {
-  var DATA_URL = "/assets/data/instagram-feed.json";
+  // The workflow publishes to its own branch because main needs a reviewed
+  // PR, which its built-in token can't skip. Until that branch exists, or if
+  // GitHub doesn't answer, fall back to the snapshot bundled with the site.
+  var DATA_URLS = [
+    "https://raw.githubusercontent.com/1mcreative/personal-site/instagram-feed-data/instagram-feed.json",
+    "/assets/data/instagram-feed.json"
+  ];
   var POST_COUNT = 10; // one Netflix-style "Top 10" row
 
   var loadingEl = document.getElementById("ig-feed-loading");
@@ -22,16 +28,7 @@
     CAROUSEL_ALBUM: { label: "Several photos", svg: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="7" width="13" height="13" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M8 4h10.5A2.5 2.5 0 0 1 21 6.5V17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' }
   };
 
-  // no-cache, not the default: the workflow rewrites this file roughly
-  // daily, and a returning visitor's browser otherwise has no reason to
-  // ever re-check it once cached — confirmed directly in this session's
-  // own local testing, where a stale cached response persisted across a
-  // brand new tab until this was added.
-  fetch(DATA_URL, { cache: "no-cache" })
-    .then(function (res) {
-      if (!res.ok) throw new Error("Instagram feed data request failed: " + res.status);
-      return res.json();
-    })
+  loadFeed(0)
     .then(function (data) {
       var posts = (data && data.posts) || [];
       if (!posts.length) throw new Error("Instagram feed data has no posts yet");
@@ -41,6 +38,23 @@
       console.error("Instagram feed:", err);
       showError();
     });
+
+  // no-cache, not the default: the workflow rewrites this file roughly
+  // daily, and a returning visitor's browser otherwise has no reason to
+  // ever re-check it once cached — confirmed directly in this session's
+  // own local testing, where a stale cached response persisted across a
+  // brand new tab until this was added.
+  function loadFeed(i) {
+    return fetch(DATA_URLS[i], { cache: "no-cache" })
+      .then(function (res) {
+        if (!res.ok) throw new Error("Instagram feed data request failed: " + res.status);
+        return res.json();
+      })
+      .catch(function (err) {
+        if (i + 1 < DATA_URLS.length) return loadFeed(i + 1);
+        throw err;
+      });
+  }
 
   function renderGrid(posts) {
     // One profile card per account, first in the row like the YouTube channel
