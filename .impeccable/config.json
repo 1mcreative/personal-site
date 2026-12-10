@@ -1,7 +1,9 @@
 {
   "detector": {
     "ignoreRules": [],
-    "ignoreFiles": [],
+    "ignoreFiles": [
+      "_site/**"
+    ],
     "ignoreValues": [
       {
         "rule": "bounce-easing",
