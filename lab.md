@@ -13,7 +13,7 @@ permalink: /lab/
 <section class="lab-intro">
   <h1>Component Lab</h1>
   <p>
-    Every effect this site has used while I built it: the ones still live, the ones I tried and cut, and (where I still have it) the original reference component each was adapted from. Take whatever's useful.
+    Every effect this site has used while I built it: the ones still live, the ones I tried and cut, and (where I still have it) the original reference component each was adapted from. Take whatever's useful, with one exception: Kiddo, the little guide that wanders around every page, is my own work and isn't open source. Its card below says what it's built on, and how to reach me if you want one like it.
   </p>
   <p>
     Click into a card to see the effect full-size, then hit <strong>Get code</strong> for the real thing: not a paraphrase, the exact file this site runs (or used to).
@@ -1984,7 +1984,65 @@ export default function GlitchCharReveal(props: Record&lt;string, unknown&gt;) {
       <div class="lab-card-head">
         <h3>Text Emerge</h3>
       </div>
-      <p class="lab-card-desc">Words fade in with a scale+blur, staggered from the center outward. Simple, no hover interaction. Offered as the lighter alternative to Scramble Text above; I went with Scramble Text instead, so this one was never shipped. Kept here because the mechanic (GSAP <code>stagger.from</code> with a blur filter) is genuinely useful on its own.</p>
+      <p class="lab-card-desc">Words fade in from a small, blurred speck, one after another. I passed on it for the homepage subhead (Scramble Text won), then used it on the résumé, where everything from the Summary down emerges as you scroll to it. The port drops GSAP: each word becomes a span with its own <code>transition-delay</code>, and an IntersectionObserver adds one class when its block comes into view.</p>
+      <div class="lab-demo" style="padding:1.5rem;" data-demo-id="text-emerge" data-lazy-src="/assets/js/text-emerge.js">
+        <template data-demo-template="text-emerge">
+            <div class="resume-columns" style="display:block; max-width:440px; text-align:left;">
+              <div class="resume-section" style="margin:0;">
+                <p style="margin:0 0 0.5rem; font-family:var(--font-display); font-size:1.35rem; font-weight:700;">Every word arrives on its own.</p>
+                <p style="margin:0;">Each one fades in from a small, blurred speck, a beat after the word before it, the moment its block scrolls into view.</p>
+              </div>
+            </div>
+        </template>
+            <div class="resume-columns" style="display:block; max-width:440px; text-align:left;">
+              <div class="resume-section" style="margin:0;">
+                <p style="margin:0 0 0.5rem; font-family:var(--font-display); font-size:1.35rem; font-weight:700;">Every word arrives on its own.</p>
+                <p style="margin:0;">Each one fades in from a small, blurred speck, a beat after the word before it, the moment its block scrolls into view.</p>
+              </div>
+            </div>
+        <div class="lab-demo-controls">
+          <button class="lab-btn" data-replay="text-emerge">Replay</button>
+        </div>
+      </div>
+      <p class="lab-code-note">Hit Replay to run it again. On the résumé, each job entry reveals on its own, so a long section doesn't fire all at once.</p>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/text-emerge.js">Copy JS</button>
+        <button class="lab-copy-btn" data-copy-target="snippet-text-emerge-css">Copy CSS</button>
+      </div>
+      <details class="lab-code-details">
+        <summary>View CSS</summary>
+        <pre class="lab-code" id="snippet-text-emerge-css"><code>.word {
+  display: inline-block;
+  opacity: 0;
+  transform: scale(0.4);
+  filter: blur(4px);
+  transition: opacity 0.5s ease-out, transform 0.5s ease-out, filter 0.5s ease-out;
+}
+
+.emerge-in .word {
+  opacity: 1;
+  transform: scale(1);
+  filter: blur(0);
+}
+
+.emerge-pending {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+}
+
+.emerge-pending.emerge-in {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .word,
+  .emerge-pending {
+    transition: none;
+  }
+}</code></pre>
+      </details>
       <details class="lab-code-details" open style="margin: 0 var(--space-2) var(--space-2);">
         <summary>View original component</summary>
         <pre class="lab-code" id="snippet-text-emerge-stock"><code>{% raw %}// Text Emerge — Originkit
@@ -2406,6 +2464,57 @@ host.addEventListener("pointermove", function (e) {
       </details>
     </div>
 
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Black Hole (Lite)</h3>
+      </div>
+      <p class="lab-card-desc">The background of <code>/life/</code>: a black hole whose glowing disk is bent by real gravitational lensing. Tracing light through curved space is expensive, so this version does it once into a small buffer, then only re-shades that buffer each frame, and it stops drawing whenever it's off screen. It's written against raw WebGPU, with no libraries.</p>
+      <div class="lab-demo lab-demo-dark" style="padding:0; min-height:260px;" data-demo-id="black-hole-lite">
+        <template data-demo-template="black-hole-lite">
+          <iframe src="/lab-frame.html?demo=black-hole-lite" style="width:100%; height:260px; border:0; display:block;" title="Black Hole (Lite) demo"></iframe>
+        </template>
+        <button class="lab-btn lab-start-btn" data-replay="black-hole-lite">Start the demo</button>
+      </div>
+      <p class="lab-code-note">It runs on your graphics card, so it waits for you to press Start. It needs a browser with WebGPU.</p>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/black-hole-lite.js">Copy JS</button>
+      </div>
+    </div>
+
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Black Hole (Raymarched)</h3>
+      </div>
+      <p class="lab-card-desc">This was the first black hole on <code>/life/</code>, and I retired it for being slow. It traced every pixel's path through curved space on every frame: 256 steps per pixel, 60 times a second. It looked sharper than the lite version, but it made the whole page lag.</p>
+      <div class="lab-demo lab-demo-dark" style="padding:0; min-height:260px;" data-demo-id="black-hole">
+        <template data-demo-template="black-hole">
+          <iframe src="/lab-frame.html?demo=black-hole" style="width:100%; height:260px; border:0; display:block;" title="Black Hole (Raymarched) demo"></iframe>
+        </template>
+        <button class="lab-btn lab-start-btn" data-replay="black-hole">Start the demo</button>
+      </div>
+      <p class="lab-code-note">It runs on your graphics card, so it waits for you to press Start. It needs a browser with WebGPU.</p>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/black-hole.js">Copy JS</button>
+      </div>
+    </div>
+
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Accretion Disc</h3>
+      </div>
+      <p class="lab-card-desc">Before the black holes, <code>/life/</code> had this: about 200,000 points orbiting a shaded core in WebGL, with spiral arms that follow real orbital physics. I ported it from an Originkit component and left its shaders nearly unchanged, then swapped it out when I wanted a black hole that actually bends light.</p>
+      <div class="lab-demo lab-demo-dark" style="padding:0; min-height:260px;" data-demo-id="accretion-disc">
+        <template data-demo-template="accretion-disc">
+          <iframe src="/lab-frame.html?demo=accretion-disc" style="width:100%; height:260px; border:0; display:block;" title="Accretion Disc demo"></iframe>
+        </template>
+        <button class="lab-btn lab-start-btn" data-replay="accretion-disc">Start the demo</button>
+      </div>
+      <p class="lab-code-note">It runs on your graphics card, so it waits for you to press Start.</p>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/accretion-disc.js">Copy JS</button>
+      </div>
+    </div>
+
   </div>
 </section>
 
@@ -2711,46 +2820,134 @@ if (matchMedia("(hover: hover)").matches) {
       <div class="lab-card-head">
         <h3>Social Card Hover</h3>
       </div>
-      <p class="lab-card-desc">The only interactive touch on <code>/life/</code> itself, outside the shared cross-page buttons: hovering an Instagram card lifts it 2px and swaps its border to the personal theme's own accent blue. Nothing clever, just a plain <code>transform</code> + <code>border-color</code> transition, but it's the one place that page tells you something on the page is actually meant to be clicked, not just read.</p>
+      <p class="lab-card-desc">My two Instagram accounts used to sit on <code>/life/</code> as two of these cards, until I replaced them with a live grid of recent posts. This card is the only place the style still runs. On hover it lifts 3px and picks up a soft pink shadow, and a 1px border in Instagram's own gradient fades in. That border is a masked <code>::before</code>, so it sits right on any background.</p>
       <div class="lab-demo lab-demo-dark theme-personal" style="padding:1.5rem;">
-        <div class="social-card" style="max-width:220px;">
-          <h2>Instagram</h2>
-          <p>Main account.</p>
-          <a class="handle" href="#" onclick="return false;">@handle</a>
-        </div>
+        <a class="social-card" href="#" onclick="return false;">
+          <span class="social-card-head">
+            <span class="social-icon" aria-hidden="true">{% include instagram-glyph.svg %}</span>
+            <span class="social-card-body">
+              <span class="social-label">Instagram</span>
+              <span class="social-handle">@1mcreative</span>
+            </span>
+          </span>
+          <span class="social-tagline">Photos, reels, whatever I'm doing that day.</span>
+          <span class="social-cta">View profile</span>
+        </a>
       </div>
       <div class="lab-card-actions">
         <button class="lab-copy-btn" data-copy-target="snippet-social-card">Copy HTML + CSS</button>
       </div>
       <details class="lab-code-details">
         <summary>View code</summary>
-        <pre class="lab-code" id="snippet-social-card"><code>&lt;div class="social-card"&gt;
-  &lt;h2&gt;Instagram&lt;/h2&gt;
-  &lt;p&gt;Main account.&lt;/p&gt;
-  &lt;a class="handle" href="https://instagram.com/wherever"&gt;@handle&lt;/a&gt;
-&lt;/div&gt;
+        <pre class="lab-code" id="snippet-social-card"><code>&lt;a class="social-card" href="https://www.instagram.com/your-handle"&gt;
+  &lt;span class="social-card-head"&gt;
+    &lt;span class="social-icon" aria-hidden="true"&gt;&lt;!-- your icon SVG --&gt;&lt;/span&gt;
+    &lt;span class="social-card-body"&gt;
+      &lt;span class="social-label"&gt;Instagram&lt;/span&gt;
+      &lt;span class="social-handle"&gt;@your-handle&lt;/span&gt;
+    &lt;/span&gt;
+  &lt;/span&gt;
+  &lt;span class="social-tagline"&gt;One line about the account.&lt;/span&gt;
+  &lt;span class="social-cta"&gt;View profile&lt;/span&gt;
+&lt;/a&gt;
 
 &lt;style&gt;
 .social-card {
-  background: var(--surface, #1a2332);
-  border: 1px solid var(--border, #263041);
+  --ig-grad: linear-gradient(135deg, #feda75, #e1306c 45%, #5851db);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: min(300px, 78vw);
+  background: color-mix(in srgb, #1a2332 45%, transparent);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid color-mix(in srgb, #6ec1ff 20%, #263041);
   border-radius: 16px;
   padding: 1.5rem;
-  transition: border-color 0.18s ease, transform 0.18s ease;
-}
-.social-card:hover {
-  border-color: var(--accent, #6ec1ff);
-  transform: translateY(-2px);
-}
-.social-card a.handle {
   text-decoration: none;
-  font-weight: 600;
-  font-size: 1.05rem;
+  color: #e8eef7;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
 }
-.social-card a.handle::after {
+/* The gradient border: a full gradient fill, masked down to a 1px ring. */
+.social-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--ig-grad);
+  opacity: 0;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  transition: opacity 0.18s ease;
+  pointer-events: none;
+}
+.social-card:hover,
+.social-card:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 30px -12px rgba(225, 48, 108, 0.35);
+}
+.social-card:hover::before,
+.social-card:focus-visible::before {
+  opacity: 1;
+}
+.social-card-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+.social-icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #0f1419;
+  border: 1px solid #263041;
+}
+.social-label {
+  display: block;
+  color: #9aa8b8;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.social-handle {
+  display: block;
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin-top: 2px;
+}
+.social-tagline {
+  display: block;
+  color: #9aa8b8;
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+}
+.social-cta {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid #263041;
+  width: 100%;
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0.75;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.social-cta::after {
   content: " ↗";
   font-weight: 400;
-  opacity: 0.6;
+}
+.social-card:hover .social-cta,
+.social-card:focus-visible .social-cta {
+  opacity: 1;
+  transform: translateX(2px);
 }
 &lt;/style&gt;</code></pre>
       </details>
@@ -2781,6 +2978,369 @@ if (matchMedia("(hover: hover)").matches) {
 }
 &lt;/style&gt;</code></pre>
       </details>
+    </div>
+
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Entry Toggle</h3>
+      </div>
+      <p class="lab-card-desc">These are the "Show details" buttons on my résumé. Every job starts collapsed and opens only when you ask. It's a real button with <code>aria-expanded</code>, and the <code>hidden</code> attribute is timed around the open and close animation, so closed details actually leave the accessibility tree instead of just shrinking to zero height.</p>
+      <div class="lab-demo" style="padding:1.5rem 1.5rem 1.5rem 3rem; justify-content:flex-start;" data-lazy-src="/assets/js/entry-toggle.js" data-demo-id="entry-toggle">
+        <div class="resume-entry" style="max-width:440px; margin:0; text-align:left;">
+          <p class="entry-heading">
+            <span>Senior Engineer, Some Company</span>
+            <span class="entry-meta">2024 &ndash; Present</span>
+          </p>
+          <p class="entry-summary">One line on what the job was. The rest waits behind the button.</p>
+          <button type="button" class="entry-toggle" aria-expanded="false" aria-controls="lab-entry-detail">
+            <span class="entry-toggle-label">Show details</span>
+            <svg class="entry-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <div class="entry-details-wrap">
+            <ul class="entry-details" id="lab-entry-detail" hidden>
+              <li><strong>First point:</strong> the detail you only need once you're interested.</li>
+              <li><strong>Second point:</strong> more of the same, still one click away.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/entry-toggle.js">Copy JS</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section class="lab-section">
+  <div class="lab-section-head">
+    <h2>Cursor Effects</h2>
+    <p>Things that follow your pointer or react to a click.</p>
+  </div>
+  <div class="lab-grid">
+
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Cursor Trail</h3>
+      </div>
+      <p class="lab-card-desc">If you're using a mouse, the small glowing glyphs following it are this effect: it runs on every page here, this one included. Click for a burst. It started as an Originkit "Glyph Burst" component that hid the real cursor and drew its own; I kept the system cursor and took only the particles. The colors are this page's accent plus five fixed bright ones, because the site is mostly white.</p>
+      <div class="lab-demo" style="padding:1.5rem;">
+        <p style="margin:0; color:var(--muted);">Move your mouse around in here, then click.</p>
+      </div>
+      <p class="lab-code-note">It needs a real mouse, and it stays off when your system asks for reduced motion.</p>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/cursor-trail.js">Copy JS</button>
+      </div>
+    </div>
+
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Click Reticle</h3>
+      </div>
+      <p class="lab-card-desc">A small crosshair on every click: four ticks shoot out from the click point and shrink away while eight dots scatter and fade. It runs across all of <code>/life/</code>. The Originkit "Click Effects" component it came from had six modes; I kept this one and swapped GSAP for plain CSS transitions.</p>
+      <div class="lab-demo" style="padding:0; min-height:260px;">
+        <iframe src="/lab-frame.html?demo=click-reticle" loading="lazy" style="width:100%; height:260px; border:0; display:block;" title="Click Reticle demo"></iframe>
+      </div>
+      <p class="lab-code-note">Click inside the box. The script listens on the whole document, so here it runs in its own frame.</p>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/click-effects.js">Copy JS</button>
+      </div>
+    </div>
+
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Sticky Icon Labels</h3>
+      </div>
+      <p class="lab-card-desc">Hover an icon in this page's footer and your cursor turns into a small pill with that icon's name. The pill leans toward the icon's center and only follows the pointer part of the way, so it clings to one icon, then slides across to the next. Keyboard focus shows it too. Touch screens have no hover, so there each icon gets a plain text label underneath instead.</p>
+      <p class="lab-code-note">Try it on the footer icons at the bottom of this page. The script works on the page's one footer, so there's no second copy in this card.</p>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/footer-tip.js">Copy JS</button>
+      </div>
+    </div>
+
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Joke on the Cursor</h3>
+      </div>
+      <p class="lab-card-desc">Press J on the homepage and a one-line joke appears at your cursor, then follows it until you click. If you've been on the page for ten seconds with a mouse and haven't found it, a small hint suggests it, once per visit. The jokes come from JokeAPI's free, keyless endpoint, limited to safe one-liners.</p>
+      <div class="lab-demo" style="padding:0; min-height:260px;">
+        <iframe src="/lab-frame.html?demo=joke" loading="lazy" style="width:100%; height:260px; border:0; display:block;" title="Joke on the Cursor demo"></iframe>
+      </div>
+      <p class="lab-code-note">Click inside the box so it has keyboard focus, then press J. The joke needs a network connection.</p>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/joke-easter-egg.js">Copy JS</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section class="lab-section">
+  <div class="lab-section-head">
+    <h2>Navigation</h2>
+    <p>Getting around: the header at the top of this page, and the side nav on <code>/life/</code>.</p>
+  </div>
+  <div class="lab-grid">
+
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Glass Nav</h3>
+      </div>
+      <p class="lab-card-desc">The header at the top of this page is a clear glass pill, with barely any tint or blur and a thin bright rim. With a mouse, a glint slides along the rim toward your cursor. Scroll down and the header tucks away; scroll up and it comes back. The script writes the pointer's position into two CSS variables for the glint and toggles one class on scroll.</p>
+      <p class="lab-code-note">Scroll this page down and back up, and watch the header. Hover it for the glint.</p>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/nav-autohide.js">Copy JS</button>
+        <button class="lab-copy-btn" data-copy-target="snippet-glass-nav">Copy CSS</button>
+      </div>
+      <details class="lab-code-details">
+        <summary>View CSS</summary>
+        <pre class="lab-code" id="snippet-glass-nav"><code>/* This site's values for the tokens used below. */
+:root {
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --max-width: 780px;
+  --border: #e3e6ea;
+  --ease: cubic-bezier(0.2, 0.6, 0.2, 1);
+}
+
+.site-header {
+  position: fixed;
+  top: var(--space-2);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 90;
+  width: calc(100% - var(--space-3) * 2);
+  max-width: var(--max-width);
+  border: 1px solid color-mix(in srgb, var(--border) 2%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, white 14%, transparent),
+    0 8px 32px color-mix(in srgb, black 3%, transparent);
+  backdrop-filter: blur(2px) saturate(105%);
+  -webkit-backdrop-filter: blur(2px) saturate(105%);
+  transition: transform 0.3s var(--ease);
+}
+
+.site-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(
+    120px 120px at var(--glass-mx, 50%) var(--glass-my, 0%),
+    color-mix(in srgb, white 95%, transparent),
+    transparent 70%
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .site-header:hover::before {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header::before {
+    display: none;
+  }
+}
+
+.site-header.is-nav-hidden {
+  transform: translateX(-50%) translateY(-150%);
+}</code></pre>
+      </details>
+    </div>
+
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Section Nav</h3>
+      </div>
+      <p class="lab-card-desc">The jump nav on the left edge of <code>/life/</code> has one icon per section, in full color while any part of that section is on screen and gray otherwise. Each icon watches only its own section, so two can light up together when two short sections share the screen. The color change is a CSS filter; the script only toggles a class.</p>
+      <p class="lab-code-note">See it on <a href="/life/">/life/</a>.</p>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/section-nav.js">Copy JS</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section class="lab-section">
+  <div class="lab-section-head">
+    <h2>Media</h2>
+    <p>The photo album and video rows from <code>/life/</code>, with the lightboxes they open.</p>
+  </div>
+  <div class="lab-grid">
+
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Album Coverflow &amp; Lightbox</h3>
+      </div>
+      <p class="lab-card-desc">One photo sits in the middle, with the rest tilted back on either side. The row drifts on its own and stops as soon as you touch it, and you can drag to browse. Click a photo to open it full size, with no card around it: an arrow appears when your pointer nears either edge, and the details sit behind an info button. Only the photos near the middle load, so a long album doesn't download all at once.</p>
+      <div class="lab-demo lab-demo-dark theme-personal" style="padding:0; --card-w:170px;" data-demo-id="album" data-lazy-src="/assets/js/photo-coverflow.js /assets/js/photo-modal.js">
+        <div class="photo-slider" style="width:100%; margin-left:0;">
+{% for photo in site.data.album %}
+{% include photo-slide.html %}
+{% endfor %}
+        </div>
+      </div>
+      <p class="lab-code-note">Drag the row, or click a photo. They're the same photos as the album on <code>/life/</code>.</p>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/photo-coverflow.js">Copy photo-coverflow.js</button>
+        <button class="lab-copy-btn" data-copy-url="/assets/js/photo-modal.js">Copy photo-modal.js</button>
+      </div>
+    </div>
+
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Video Cards: Hover Preview &amp; Player</h3>
+      </div>
+      <p class="lab-card-desc">Hover a card for a moment and the thumbnail turns into the actual video, playing muted. It's a real YouTube embed swapped in, and it's removed when you leave, so playback really stops. Click and the video opens in a player on the page; only "Watch on YouTube" takes you away. The cards stay real YouTube links, so middle-click and no-JS still work.</p>
+      <div class="lab-demo lab-demo-dark theme-personal" style="padding:0; --card-w:150px;" data-demo-id="video-cards" data-lazy-src="/assets/js/video-hover.js /assets/js/video-modal.js">
+        <div class="video-grid" style="width:100%; margin-left:0; padding:var(--space-4) var(--space-2); scroll-padding-left:var(--space-2);">
+          <a class="video-card" href="https://www.youtube.com/watch?v=pZdl8tFruTI" rel="noopener" target="_blank">
+            <span class="video-thumb">
+              <img src="https://img.youtube.com/vi/pZdl8tFruTI/hqdefault.jpg" alt="GOA TRIP AFTER-MOVIE (The Chainsmokers, Roses ft. Rozes) video thumbnail" loading="lazy" width="320" height="180">
+              <span class="video-title">GOA Trip After-Movie</span>
+            </span>
+          </a>
+          <a class="video-card" href="https://www.youtube.com/watch?v=vgZgmf9bxkY" rel="noopener" target="_blank">
+            <span class="video-thumb">
+              <img src="https://img.youtube.com/vi/vgZgmf9bxkY/hqdefault.jpg" alt="The SPARSH 2K16 After Movie video thumbnail" loading="lazy" width="320" height="180">
+              <span class="video-title">SPARSH 2K16 After Movie</span>
+            </span>
+          </a>
+          <a class="video-card" href="https://www.youtube.com/watch?v=m-RVcpSKOwU" rel="noopener" target="_blank">
+            <span class="video-thumb">
+              <img src="https://img.youtube.com/vi/m-RVcpSKOwU/hqdefault.jpg" alt="SPARSH 2K18 Official Pre-Movie video thumbnail" loading="lazy" width="320" height="180">
+              <span class="video-title">SPARSH 2K18 Pre-Movie</span>
+            </span>
+          </a>
+        </div>
+      </div>
+      <p class="lab-code-note">Hover with a mouse for the preview (touch skips it), or click to open the player.</p>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/video-hover.js">Copy video-hover.js</button>
+        <button class="lab-copy-btn" data-copy-url="/assets/js/video-modal.js">Copy video-modal.js</button>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section class="lab-section">
+  <div class="lab-section-head">
+    <h2>Widgets &amp; Characters</h2>
+    <p>The homepage's status bar, the camera demo from my résumé, the contact form, and Kiddo.</p>
+  </div>
+  <div class="lab-grid">
+
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Status Dock</h3>
+      </div>
+      <p class="lab-card-desc">The glass bar at the top of the homepage holds a clock with a small cartoon character, the weather as a little animated sky, and how far you are from me. Hover a segment for a small panel. Weather comes from Open-Meteo and location from an IP lookup, both free and keyless. The page uses your browser's own location only if you've already allowed it, and it never asks. For a few seconds after load the segments take turns catching your eye, then they stop for good once you touch the bar.</p>
+      <p class="lab-code-note">See it on the <a href="/">homepage</a>. The clock and its character live in <code>hero.js</code>, which runs the whole homepage, so they aren't offered on their own here.</p>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/status-dock.js">Copy status-dock.js</button>
+        <button class="lab-copy-btn" data-copy-url="/assets/js/weather.js">Copy weather.js</button>
+        <button class="lab-copy-btn" data-copy-url="/assets/js/distance.js">Copy distance.js</button>
+        <button class="lab-copy-btn" data-copy-url="/assets/js/geo-locate.js">Copy geo-locate.js</button>
+      </div>
+    </div>
+
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Emotion to Emoji</h3>
+      </div>
+      <p class="lab-card-desc">A camera demo on my résumé: it reads your expression and shows a matching emoji. It runs entirely in the browser on face-api.js's small face detector, and no frame leaves your device. The library and models load only after you click "Try it now"; skip it and you download nothing extra.</p>
+      <p class="lab-code-note">Try it on <a href="/resume/">/resume/</a>. It asks for the camera only after you click.</p>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/emoji-detector.js">Copy JS</button>
+      </div>
+    </div>
+
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Contact Form</h3>
+      </div>
+      <p class="lab-card-desc">It's a small glass panel in place of a bare email address. The trigger is a real <code>mailto:</code> link, so without JS it still opens your mail app. With JS it opens this form, which sends through Web3Forms. If a send fails, the form hands your message to your own mail app, and nothing you typed is lost.</p>
+      <div class="lab-demo" style="padding:1.5rem;">
+        <a href="mailto:{{ site.email }}" class="offset-btn" data-contact-open>Open the contact form</a>
+      </div>
+      <p class="lab-code-note">This is the real form, and it really sends. To use it yourself you'll need your own free Web3Forms access key.</p>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/contact-modal.js">Copy JS</button>
+      </div>
+    </div>
+
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Kiddo</h3>
+      </div>
+      <p class="lab-card-desc">The little character that wanders around every page of this site. Its eyes follow your pointer and it reacts when you scroll. Leave it alone long enough and it dozes off, then wakes up startled; click it and you get a small menu of links. There's no AI behind it, just scripted moods and lines. It started as a <a href="https://blobatar.dev" rel="noopener" target="_blank">Blobatar</a> (MIT licensed, by Alain), but the character, its moods and behavior, and the menu are my own work.</p>
+      <p class="lab-card-desc lab-card-terms">Kiddo isn't open source, so there's no demo or code here, and please don't lift it from this site's source either. If you'd like a guide like it on your own site, <a href="mailto:{{ site.email }}" data-contact-open>get in touch</a> and we can talk about building one.</p>
+    </div>
+
+  </div>
+</section>
+
+<section class="lab-section">
+  <div class="lab-section-head">
+    <h2>Games</h2>
+    <p>What's behind "Getting bored?" in the footer: a picker and two small canvas games.</p>
+  </div>
+  <div class="lab-grid">
+
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Game Picker</h3>
+      </div>
+      <p class="lab-card-desc">The "Getting bored?" pill in the footer opens a small panel with one card per game. The pill plays its own tiny loop: a slash cuts through the word SLICE and a paper plane glides past.</p>
+      <div class="lab-demo" style="padding:1.5rem;">
+        <button type="button" class="bored-trigger" data-game-picker-open aria-haspopup="dialog"><span class="bored-trigger-icon" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M7 8h10a4 4 0 0 1 3.9 4.9l-.7 3a2.4 2.4 0 0 1-4 1.2L14 15h-4l-2.2 2.1a2.4 2.4 0 0 1-4-1.2l-.7-3A4 4 0 0 1 7 8zM8 10.5v3M6.5 12h3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span> Getting bored?</button>
+      </div>
+      <p class="lab-code-note">Open it from the button here, or from the pill in this page's footer.</p>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/game-picker.js">Copy JS</button>
+      </div>
+    </div>
+
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Slice Blade</h3>
+      </div>
+      <p class="lab-card-desc">Swipe through the falling letters and dodge the bombs. Until you join in, it plays itself. It reads its colors from whichever page opens it, so it matches every theme here, and at game over you can share your score as a challenge link. I adapted it from an Originkit React component and kept the original's game logic.</p>
+      <div class="lab-demo" style="padding:1.5rem;">
+        <button type="button" class="offset-btn" data-slice-blade-open aria-haspopup="dialog">Play Slice Blade</button>
+      </div>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/slice-blade.js">Copy JS</button>
+      </div>
+    </div>
+
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Glide</h3>
+      </div>
+      <p class="lab-card-desc">Steer a paper plane through the gaps in the gates; Space, the up arrow, or a tap makes it climb. Like Slice Blade, it plays itself until you take over, and it has the same share-a-challenge panel at game over. The game loop follows an Originkit "Flap" reference, but the look is mine.</p>
+      <div class="lab-demo" style="padding:1.5rem;">
+        <button type="button" class="offset-btn" data-glide-open aria-haspopup="dialog">Play Glide</button>
+      </div>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/glide.js">Copy JS</button>
+      </div>
     </div>
 
   </div>
@@ -3066,5 +3626,20 @@ function goToLife() {
       </details>
     </div>
 
+
+    <div class="lab-card">
+      <div class="lab-card-head">
+        <h3>Life Intro</h3>
+      </div>
+      <p class="lab-card-desc">How <code>/life/</code> loads: a black screen, then the black hole grows out of its own center, followed by the nav, the heading, and the side nav's icons one at a time. The grow waits for the black hole's first real frame instead of a guessed timer, because that first frame can take anywhere from a few hundred milliseconds to several seconds depending on the graphics card. If anything stalls, a CSS-only failsafe shows the page after six seconds anyway.</p>
+      <p class="lab-code-note">See it on <a href="/life/">/life/</a>. It drives that page's own elements, so there's no separate copy here.</p>
+      <div class="lab-card-actions">
+        <button class="lab-copy-btn" data-copy-url="/assets/js/life-intro.js">Copy JS</button>
+      </div>
+    </div>
   </div>
 </section>
+
+{% include photo-modal.html %}
+
+{% include video-modal.html %}
