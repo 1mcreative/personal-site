@@ -13,7 +13,7 @@ permalink: /lab/
 <section class="lab-intro">
   <h1>Component Lab</h1>
   <p>
-    Every effect this site has used while I built it: the ones still live, the ones I tried and cut, and (where I still have it) the original reference component each was adapted from. Take whatever's useful, with one exception: Kiddo, the little guide that wanders around every page, is my own work and isn't open source. Its card below says what it's built on, and how to reach me if you want one like it.
+    Every effect this site has used while I built it: the ones still live, the ones I tried and cut, and (where I still have it) the original reference component each was adapted from. Take whatever's useful, with two exceptions: Kiddo, the little guide that wanders around every page, and Emotion to Emoji, the camera demo on my résumé. Both are my own work and aren't open source. Their cards below say what they're built on and how to reach me if you'd like something similar.
   </p>
   <p>
     Click into a card to see the effect full-size, then hit <strong>Get code</strong> for the real thing: not a paraphrase, the exact file this site runs (or used to).
@@ -3057,7 +3057,10 @@ if (matchMedia("(hover: hover)").matches) {
         <h3>Sticky Icon Labels</h3>
       </div>
       <p class="lab-card-desc">Hover an icon in this page's footer and your cursor turns into a small pill with that icon's name. The pill leans toward the icon's center and only follows the pointer part of the way, so it clings to one icon, then slides across to the next. Keyboard focus shows it too. Touch screens have no hover, so there each icon gets a plain text label underneath instead.</p>
-      <p class="lab-code-note">Try it on the footer icons at the bottom of this page. The script works on the page's one footer, so there's no second copy in this card.</p>
+      <div class="lab-demo" style="padding:0; min-height:240px;">
+        <iframe src="/lab-frame.html?demo=footer-tip" loading="lazy" style="width:100%; height:240px; border:0; display:block;" title="Sticky Icon Labels demo"></iframe>
+      </div>
+      <p class="lab-code-note">Hover the icons and slide between them; the links don't go anywhere in here. On a touch screen each icon shows its name underneath instead. The footer at the bottom of this page runs the same script.</p>
       <div class="lab-card-actions">
         <button class="lab-copy-btn" data-copy-url="/assets/js/footer-tip.js">Copy JS</button>
       </div>
@@ -3092,7 +3095,10 @@ if (matchMedia("(hover: hover)").matches) {
         <h3>Glass Nav</h3>
       </div>
       <p class="lab-card-desc">The header at the top of this page is a clear glass pill, with barely any tint or blur and a thin bright rim. With a mouse, a glint slides along the rim toward your cursor. Scroll down and the header tucks away; scroll up and it comes back. The script writes the pointer's position into two CSS variables for the glint and toggles one class on scroll.</p>
-      <p class="lab-code-note">Scroll this page down and back up, and watch the header. Hover it for the glint.</p>
+      <div class="lab-demo" style="padding:0; min-height:300px;">
+        <iframe src="/lab-frame.html?demo=glass-nav" loading="lazy" style="width:100%; height:300px; border:0; display:block;" title="Glass Nav demo"></iframe>
+      </div>
+      <p class="lab-code-note">Scroll inside the box: the header tucks away on the way down and comes back on the way up. Hover it with a mouse for the glint. The header at the top of this page works the same way.</p>
       <div class="lab-card-actions">
         <button class="lab-copy-btn" data-copy-url="/assets/js/nav-autohide.js">Copy JS</button>
         <button class="lab-copy-btn" data-copy-target="snippet-glass-nav">Copy CSS</button>
@@ -3170,7 +3176,10 @@ if (matchMedia("(hover: hover)").matches) {
         <h3>Section Nav</h3>
       </div>
       <p class="lab-card-desc">The jump nav on the left edge of <code>/life/</code> has one icon per section, in full color while any part of that section is on screen and gray otherwise. Each icon watches only its own section, so two can light up together when two short sections share the screen. The color change is a CSS filter; the script only toggles a class.</p>
-      <p class="lab-code-note">See it on <a href="/life/">/life/</a>.</p>
+      <div class="lab-demo lab-demo-dark" style="padding:0; min-height:300px;">
+        <iframe src="/lab-frame.html?demo=section-nav" loading="lazy" style="width:100%; height:300px; border:0; display:block;" title="Section Nav demo"></iframe>
+      </div>
+      <p class="lab-code-note">Scroll inside the box. Each icon lights up while its section is on screen; click one to jump there. The real one is on <a href="/life/">/life/</a>.</p>
       <div class="lab-card-actions">
         <button class="lab-copy-btn" data-copy-url="/assets/js/section-nav.js">Copy JS</button>
       </div>
@@ -3254,7 +3263,16 @@ if (matchMedia("(hover: hover)").matches) {
         <h3>Status Dock</h3>
       </div>
       <p class="lab-card-desc">The glass bar at the top of the homepage holds a clock with a small cartoon character, the weather as a little animated sky, and how far you are from me. Hover a segment for a small panel. Weather comes from Open-Meteo and location from an IP lookup, both free and keyless. The page uses your browser's own location only if you've already allowed it, and it never asks. For a few seconds after load the segments take turns catching your eye, then they stop for good once you touch the bar.</p>
-      <p class="lab-code-note">See it on the <a href="/">homepage</a>. The clock and its character live in <code>hero.js</code>, which runs the whole homepage, so they aren't offered on their own here.</p>
+      <div class="lab-demo" style="padding:0; min-height:420px;" data-demo-id="status-dock">
+        <template data-demo-template="status-dock">
+          <iframe src="/lab-frame.html?demo=status-dock" style="width:100%; height:420px; border:0; display:block;" title="Status Dock demo"></iframe>
+        </template>
+        <button class="lab-btn lab-start-btn" data-replay="status-dock">Start the demo</button>
+        <div class="lab-demo-controls" style="top:auto; bottom:0.5rem;">
+          <button class="lab-btn" data-replay="status-dock">Replay</button>
+        </div>
+      </div>
+      <p class="lab-code-note">Press Start, then hover a segment (or tap it on a touch screen) for its panel. The weather and distance need a network connection. The clock and its character live in <code>hero.js</code>, which also runs the rest of the homepage, so they aren't offered on their own here.</p>
       <div class="lab-card-actions">
         <button class="lab-copy-btn" data-copy-url="/assets/js/status-dock.js">Copy status-dock.js</button>
         <button class="lab-copy-btn" data-copy-url="/assets/js/weather.js">Copy weather.js</button>
@@ -3268,10 +3286,7 @@ if (matchMedia("(hover: hover)").matches) {
         <h3>Emotion to Emoji</h3>
       </div>
       <p class="lab-card-desc">A camera demo on my résumé: it reads your expression and shows a matching emoji. It runs entirely in the browser on face-api.js's small face detector, and no frame leaves your device. The library and models load only after you click "Try it now"; skip it and you download nothing extra.</p>
-      <p class="lab-code-note">Try it on <a href="/resume/">/resume/</a>. It asks for the camera only after you click.</p>
-      <div class="lab-card-actions">
-        <button class="lab-copy-btn" data-copy-url="/assets/js/emoji-detector.js">Copy JS</button>
-      </div>
+      <p class="lab-card-desc lab-card-terms">Emotion to Emoji is my own project and isn't open source, so there's no code here, and please don't lift it from this site's source either. If you'd like something like it on your own site, <a href="mailto:{{ site.email }}" data-contact-open>get in touch</a>.</p>
     </div>
 
     <div class="lab-card">

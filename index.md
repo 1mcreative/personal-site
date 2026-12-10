@@ -32,23 +32,7 @@ permalink: /
 
   <div class="hero-hover-glow" aria-hidden="true"></div>
 
-  <div class="hero-status" aria-hidden="true">
-    <span class="hero-status-chip hero-clock-chip">
-      {% include clock-mascot.svg %}
-      <span class="hero-seg-val hero-clock-time"></span>
-      <span class="hero-seg-sub hero-clock-date"></span>
-      <span class="hero-pop hero-clock-pop">
-        <span class="hero-pop-k" data-date>Today</span>
-        <span class="hero-pop-big" data-ns>--:--:--.---------</span>
-        <span class="hero-pop-small">to the nanosecond*</span>
-        <span class="hero-pop-k">Since the Big Bang</span>
-        <span class="hero-pop-big">13.787 billion years</span>
-        <span class="hero-pop-small" data-here>and you have spent 0:00 of it here</span>
-        <span class="hero-pop-line">All timelines accounted for.</span>
-        <span class="hero-pop-fine">*Browsers blur their clocks on purpose, so the last digits are for show. Nobody knows the universe's exact age either: the best measurement is 13.787 billion years, give or take 20 million.</span>
-      </span>
-    </span>
-  </div>
+  {% include status-dock.html %}
 
   <button type="button" class="bored-trigger hero-bored-trigger" data-game-picker-open aria-haspopup="dialog" aria-label="Getting bored? Pick a quick game">
     <span class="bored-trigger-icon" aria-hidden="true">
