@@ -1,7 +1,7 @@
 // Self-hosted alternative to Behold.so, whose free tier only covers 1
 // connected Instagram account — this site needs 2. A scheduled GitHub
 // Action (.github/workflows/instagram-feed.yml, see scripts/fetch-instagram.js)
-// refreshes both accounts' tokens and writes their merged, timestamp-sorted
+// reads both accounts and writes their merged, timestamp-sorted
 // posts to assets/data/instagram-feed.json; this just fetches that
 // same-origin static file. No third-party service, no API key ever
 // touches the browser, no per-source limit.
@@ -46,6 +46,15 @@
       img.src = post.imageUrl;
       img.alt = post.caption ? post.caption.slice(0, 140) : "Instagram post";
       img.loading = "lazy";
+      // Instagram's image links expire after about 5 days, so if the daily refresh
+      // stops, drop the dead tile instead of showing a broken icon.
+      img.onerror = function () {
+        item.remove();
+        if (!gridEl.children.length) {
+          gridEl.hidden = true;
+          showError();
+        }
+      };
 
       item.appendChild(img);
       gridEl.appendChild(item);
