@@ -12,23 +12,23 @@ places: your Terminal window (deleted when you close it) and GitHub's secret
 storage. If you kept a copy anywhere else while working, delete it once the
 token is saved in GitHub.
 
-## Status on 2026-12-10
+## Status on 2026-12-11
 
 | Piece | State |
 | --- | --- |
 | Meta app, business portfolio, configuration | Done |
 | `@1mcreative`: professional account, tester invite, token | Done |
 | `@straightforkward` | Added as a tester. No token yet (Part 7) |
-| Posts on the live site | Live: a snapshot fetched by hand on Dec 10, 05:15 UTC, bundled with the site ([PR #89](https://github.com/1mcreative/personal-site/pull/89), [#99](https://github.com/1mcreative/personal-site/pull/99), [#101](https://github.com/1mcreative/personal-site/pull/101)) |
+| Posts on the live site | Live, read from the `instagram-feed-data` branch. The copy bundled with the site (fetched by hand on Dec 10: [PR #89](https://github.com/1mcreative/personal-site/pull/89), [#99](https://github.com/1mcreative/personal-site/pull/99), [#101](https://github.com/1mcreative/personal-site/pull/101)) is only the fallback now |
 | Token saved as a GitHub secret | Done: `IG_TOKEN_1MCREATIVE` (Part 5) |
-| Daily workflow on `main` | Added in [PR #103](https://github.com/1mcreative/personal-site/pull/103); runs once that's merged (Part 6) |
-| `instagram-feed-data` branch | Created by the workflow's first run |
+| Daily workflow on `main` | Running since [PR #103](https://github.com/1mcreative/personal-site/pull/103) was merged. First run started by hand on Dec 10, 18:31 UTC; after that, daily at 06:00 UTC (Part 6) |
+| `instagram-feed-data` branch | Created by that first run: one file, one commit |
 | Token expiry date | Unknown (see 2.5, step 7) |
 
-The image links in the live snapshot expire on **Dec 14, 2026, from 13:18 UTC
-(18:48 IST)**. After that the site hides the posts and shows the plain profile
-links. The daily workflow (Part 6) keeps them fresh once it runs; until then,
-running Part 4 again buys about four more days.
+Each run gets image links that last about 4 days (the first run's expire on
+Dec 15 from 02:59 UTC), and the daily run replaces them before then. If the
+runs stop, the posts disappear about 4 days after the last good one and the
+plain profile links show instead; see "When it breaks".
 
 ## How it works
 
