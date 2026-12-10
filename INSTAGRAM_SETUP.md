@@ -20,15 +20,15 @@ token is saved in GitHub.
 | `@1mcreative`: professional account, tester invite, token | Done |
 | `@straightforkward` | Added as a tester. No token yet (Part 7) |
 | Posts on the live site | Live: a snapshot fetched by hand on Dec 10, 05:15 UTC, bundled with the site ([PR #89](https://github.com/1mcreative/personal-site/pull/89), [#99](https://github.com/1mcreative/personal-site/pull/99), [#101](https://github.com/1mcreative/personal-site/pull/101)) |
-| Token saved as a GitHub secret | Not yet. `gh secret list` is empty (Part 5) |
-| Daily workflow on `main` | Not yet. Its full text is in Appendix A (Part 6) |
-| `instagram-feed-data` branch | Not yet. The workflow's first run creates it |
+| Token saved as a GitHub secret | Done: `IG_TOKEN_1MCREATIVE` (Part 5) |
+| Daily workflow on `main` | Added in [PR #103](https://github.com/1mcreative/personal-site/pull/103); runs once that's merged (Part 6) |
+| `instagram-feed-data` branch | Created by the workflow's first run |
 | Token expiry date | Unknown (see 2.5, step 7) |
 
 The image links in the live snapshot expire on **Dec 14, 2026, from 13:18 UTC
 (18:48 IST)**. After that the site hides the posts and shows the plain profile
-links. Parts 5 and 6 make the refresh automatic; until then, running Part 4
-again buys about four more days.
+links. The daily workflow (Part 6) keeps them fresh once it runs; until then,
+running Part 4 again buys about four more days.
 
 ## How it works
 
@@ -56,7 +56,7 @@ pay for.
 | File | Role |
 | --- | --- |
 | `scripts/fetch-instagram.js` | Calls Meta and writes the JSON. Reads tokens from `IG_TOKEN_1MCREATIVE` and `IG_TOKEN_STRAIGHTFORKWARD`. |
-| `.github/workflows/instagram-feed.yml` | Runs the script daily and publishes the result to `instagram-feed-data`. Not in the repo yet; the full text is in Appendix A. |
+| `.github/workflows/instagram-feed.yml` | Runs the script daily and publishes the result to `instagram-feed-data`. |
 | `instagram-feed-data` branch | The live data: one file, `instagram-feed.json`, in one commit that each run replaces. |
 | `assets/data/instagram-feed.json` | The fallback copy bundled with the site (the Dec 10 hand-run fetch). It holds image links, captions, post types and dates, never a token. |
 | `assets/js/instagram-feed.js` | Reads the data branch (or the fallback), then draws one profile card per account and up to 10 posts. |
@@ -377,24 +377,30 @@ gh secret list -R 1mcreative/personal-site
 ```
 
 It should list `IG_TOKEN_1MCREATIVE` (names only; nobody can read a secret's
-value back, Claude included). On 2026-12-10 the list was empty: an earlier save
-never went through, so this step still has to be done.
+value back, Claude included). Always check: on 2026-12-10 an earlier save never
+went through, and the list stayed empty until the secret was added again later
+that day.
 
 The second account's secret is `IG_TOKEN_STRAIGHTFORKWARD` (Part 7). No account
 ids are needed: each token tells the script which account it reads.
 
 ## Part 6. Add the daily workflow and run it
 
-GitHub only lets a token with the `workflow` permission add files under
-`.github/workflows/`. Claude's GitHub login doesn't have that permission yet,
-so the file isn't in the repo; its full text is in Appendix A. Add it one of
-two ways.
+GitHub only lets a login with the `workflow` permission add files under
+`.github/workflows/`. Claude's GitHub login didn't have it, so on 2026-12-10 we
+used the Terminal way below, and the file went in with
+[PR #103](https://github.com/1mcreative/personal-site/pull/103). Either way
+works.
 
-**Terminal** (less copying):
+**Terminal** (what we did):
 
 1. Run `gh auth refresh -h github.com -s workflow`. It shows a one-time code and
-   opens the browser; enter the code and approve.
-2. Claude can then push the file as a pull request. Merge it as in 4.7.
+   asks you to press Enter, which opens github.com/login/device in the browser.
+   Paste the code and approve. Terminal then says `✓ Authentication complete.`
+2. Claude can then push the file as part of a pull request. Merge it as in 4.7.
+3. Optional: take the permission back afterwards with
+   `gh auth refresh -h github.com -r workflow`. Claude needs it again to change
+   the workflow later.
 
 **Browser**:
 
@@ -402,7 +408,7 @@ two ways.
    → **Add file** → **Create new file**.
 2. Name it `.github/workflows/instagram-feed.yml`. Typing the slashes creates
    the folders.
-3. Paste the text from Appendix A.
+3. Paste the workflow's text (this repo's `.github/workflows/instagram-feed.yml`).
 4. **Commit changes…** → **Create a new branch for this commit and start a pull
    request** → **Propose changes** → **Create pull request**, then merge it as
    in 4.7.
@@ -489,7 +495,7 @@ its thumbnail, because Meta's `media_url` for a video is the video file.
 
 ## Reusing this on another site
 
-1. Copy `scripts/fetch-instagram.js` and the workflow in Appendix A. Change
+1. Copy `scripts/fetch-instagram.js` and `.github/workflows/instagram-feed.yml`. Change
    `TOKEN_ENVS` in the script and the `env:` block in the workflow to one name
    per token.
 2. Do Parts 1 to 6 for that repo. The Redirect URL in 2.5 can be that site's
@@ -559,60 +565,3 @@ its thumbnail, because Meta's `media_url` for a video is the video file.
 
 - Meta: [Get started with Unified Login](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/get-started)
 - Meta: [Unified Login permissions](https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/permissions)
-
-## Appendix A. `.github/workflows/instagram-feed.yml`
-
-The workflow file, kept here because it isn't in the repo yet (Part 6). Copy it
-exactly.
-
-```yaml
-name: Refresh Instagram feed
-
-on:
-  schedule:
-    # Daily: each fetch gets image links that last about 4 days, so a daily
-    # refresh keeps a few days of slack if one run fails.
-    - cron: "0 6 * * *"
-  workflow_dispatch: {}
-
-permissions:
-  contents: write
-
-jobs:
-  refresh:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
-      - name: Fetch posts
-        env:
-          IG_TOKEN_1MCREATIVE: ${{ secrets.IG_TOKEN_1MCREATIVE }}
-          IG_TOKEN_STRAIGHTFORKWARD: ${{ secrets.IG_TOKEN_STRAIGHTFORKWARD }}
-        run: node scripts/fetch-instagram.js
-
-      # Publishes to its own branch, not main: main requires a reviewed PR, which
-      # the built-in token can't skip, and the page reads this branch directly
-      # (assets/js/instagram-feed.js). Each run replaces the branch with one
-      # fresh commit, so it never grows.
-      # always(): if only one account's token failed, the script still wrote the
-      # other account's posts and failed the run on purpose so the owner gets an
-      # email. Those posts should still go live.
-      - name: Publish to the instagram-feed-data branch
-        if: always()
-        run: |
-          # Every token failed: the script left the file untouched, so keep the last good data.
-          if git diff --quiet -- assets/data/instagram-feed.json; then
-            echo "Feed not updated, nothing to publish"
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          blob=$(git hash-object -w assets/data/instagram-feed.json)
-          tree=$(printf '100644 blob %s\tinstagram-feed.json\n' "$blob" | git mktree)
-          commit=$(git commit-tree "$tree" -m "Instagram feed data")
-          git push --force origin "$commit:refs/heads/instagram-feed-data"
-```
