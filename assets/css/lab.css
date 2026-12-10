@@ -282,6 +282,17 @@
 
 /* Kiddo's card has no demo or code, so its terms line is the card's last
    element and needs the bottom padding .lab-card-actions normally gives. */
+/* Spotlight Text: home.css hides it on phones and touch screens, where nothing
+   can hover; the lab keeps it as plain text there. On hover devices it rests as
+   a faint trace instead of fully transparent, so you can find it. */
+.lab-demo .spotlight-text {
+  display: block;
+}
+
+.lab-demo .spotlight-text.spotlight-ready .spotlight-dim {
+  color: rgba(18, 24, 31, 0.14);
+}
+
 .lab-card-terms {
   padding-bottom: var(--space-2);
 }
