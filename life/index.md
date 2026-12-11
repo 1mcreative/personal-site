@@ -1,7 +1,7 @@
 ---
 layout: personal
 title: "Life & Instagram"
-description: "Bhavesh Nakum's personal side: Instagram, travel videos, and hobbies outside of work. Two Instagram accounts and two YouTube channels of travel shorts and edited videos."
+description: "Bhavesh Nakum outside of work: Instagram posts, travel shorts and event films from his two YouTube channels, and photos from his trips."
 image:
   path: /assets/img/og-image-v2.png
   width: 1200
