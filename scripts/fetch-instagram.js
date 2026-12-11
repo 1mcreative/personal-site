@@ -16,8 +16,13 @@
 const fs = require("fs");
 const path = require("path");
 
-// One per account. A secret name can't hold a dot, so lord.unbothered becomes LORD_UNBOTHERED.
-const TOKEN_ENVS = ["IG_TOKEN_1MCREATIVE", "IG_TOKEN_STRAIGHTFORKWARD", "IG_TOKEN_LORD_UNBOTHERED"];
+// Secret name → the account its token is meant to read. A secret name can't hold a dot,
+// so lord.unbothered's is LORD_UNBOTHERED.
+const TOKENS = {
+  IG_TOKEN_1MCREATIVE: "1mcreative",
+  IG_TOKEN_STRAIGHTFORKWARD: "straightforkward",
+  IG_TOKEN_LORD_UNBOTHERED: "lord.unbothered"
+};
 const GRAPH = "https://graph.facebook.com/v27.0";
 const OUTPUT_PATH = path.join(__dirname, "..", "assets", "data", "instagram-feed.json");
 const MEDIA_FIELDS = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp";
@@ -35,14 +40,14 @@ function toImageUrl(item) {
   return item.media_type === "VIDEO" ? item.thumbnail_url : item.media_url;
 }
 
-async function postsForToken(token) {
+async function postsForToken(token, env) {
   const accounts = (await graphGet("/me/assigned_instagram_accounts?fields=id,username", token)).data || [];
   if (!accounts.length) throw new Error("this token has no Instagram account assigned");
 
   const posts = [];
   for (const account of accounts) {
     const media = (await graphGet("/" + account.id + "/media?fields=" + MEDIA_FIELDS + "&limit=" + MEDIA_LIMIT, token)).data || [];
-    console.log(account.username + ": fetched " + media.length + " media items");
+    console.log(env + " reads @" + account.username + ": fetched " + media.length + " media items");
     for (const item of media) {
       const imageUrl = toImageUrl(item);
       if (!imageUrl || !item.permalink) continue;
@@ -57,23 +62,34 @@ async function postsForToken(token) {
       });
     }
   }
-  return posts;
+  return { posts: posts, usernames: accounts.map(function (a) { return a.username; }) };
 }
 
 async function run() {
   const all = [];
   let configured = 0;
   let failed = 0;
+  let wrongAccount = false;
+  const firstEnvFor = new Map(); // token → first secret holding it; the token itself is never printed
 
-  for (const env of TOKEN_ENVS) {
+  for (const env of Object.keys(TOKENS)) {
     const token = process.env[env];
     if (!token) {
       console.error("Skipping " + env + ": not set");
       continue;
     }
+    if (firstEnvFor.has(token)) console.log(env + " holds the same token as " + firstEnvFor.get(token));
+    else firstEnvFor.set(token, env);
     configured++;
     try {
-      all.push(...(await postsForToken(token)));
+      const result = await postsForToken(token, env);
+      all.push(...result.posts);
+      // A working token for the wrong account is a silent failure (the run used to stay
+      // green while an account was missing), so warn and fail the run to email the owner.
+      if (!result.usernames.includes(TOKENS[env])) {
+        wrongAccount = true;
+        console.log("::warning::" + env + " can't read @" + TOKENS[env] + " (it reads @" + result.usernames.join(", @") + "). Make a new token while logged in to Instagram as @" + TOKENS[env] + ", check it, then update the secret. See INSTAGRAM_SETUP.md, Part 7.");
+      }
     } catch (err) {
       failed++;
       console.error(env + " failed: " + err.message);
@@ -98,7 +114,7 @@ async function run() {
   console.log("Wrote " + posts.length + " posts to " + OUTPUT_PATH);
 
   // A partial failure still publishes what worked, but fails the run so GitHub emails the owner.
-  if (failed) process.exitCode = 1;
+  if (failed || wrongAccount) process.exitCode = 1;
 }
 
 run().catch(function (err) {
