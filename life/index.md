@@ -36,6 +36,7 @@ permalink: /life/
   <p class="ig-feed-links" id="ig-feed-links">
     <a href="https://www.instagram.com/1mcreative" rel="me noopener" target="_blank">@1mcreative</a>
     <a href="https://www.instagram.com/straightforkward" rel="me noopener" target="_blank">@straightforkward</a>
+    <a href="https://www.instagram.com/lord.unbothered" rel="me noopener" target="_blank">@lord.unbothered</a>
   </p>
 </section>
 

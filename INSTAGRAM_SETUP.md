@@ -1,8 +1,8 @@
 # Instagram feed: the full setup, step by step
 
 This is the record of how the Instagram posts on `/life/` were set up in
-November and December 2026. It is written so the setup can be repeated: for the
-second account, when a token expires, or on another site. It includes the small
+November and December 2026. It is written so the setup can be repeated: for
+another account, when a token expires, or on another site. It includes the small
 steps (logging in, opening Terminal, copying a token), because those are where
 we got stuck.
 
@@ -19,8 +19,9 @@ token is saved in GitHub.
 | Meta app, business portfolio, configuration | Done |
 | `@1mcreative`: professional account, tester invite, token | Done |
 | `@straightforkward` | Added as a tester. No token yet (Part 7) |
+| `@lord.unbothered` | Not started. The site is ready for its token (`IG_TOKEN_LORD_UNBOTHERED`, Part 7) |
 | Posts on the live site | Live, read from the `instagram-feed-data` branch. The copy bundled with the site (fetched by hand on Dec 10: [PR #89](https://github.com/1mcreative/personal-site/pull/89), [#99](https://github.com/1mcreative/personal-site/pull/99), [#101](https://github.com/1mcreative/personal-site/pull/101)) is only the fallback now |
-| Token saved as a GitHub secret | Done: `IG_TOKEN_1MCREATIVE` (Part 5) |
+| Tokens saved as GitHub secrets | `IG_TOKEN_1MCREATIVE` done (Part 5). `IG_TOKEN_STRAIGHTFORKWARD` and `IG_TOKEN_LORD_UNBOTHERED` not yet |
 | Daily workflow on `main` | Running since [PR #103](https://github.com/1mcreative/personal-site/pull/103) was merged. First run started by hand on Dec 10, 18:31 UTC; after that, daily at 06:00 UTC (Part 6) |
 | `instagram-feed-data` branch | Created by that first run: one file, one commit |
 | Token expiry date | Unknown (see 2.5, step 7) |
@@ -55,11 +56,11 @@ pay for.
 
 | File | Role |
 | --- | --- |
-| `scripts/fetch-instagram.js` | Calls Meta and writes the JSON. Reads tokens from `IG_TOKEN_1MCREATIVE` and `IG_TOKEN_STRAIGHTFORKWARD`. |
+| `scripts/fetch-instagram.js` | Calls Meta and writes the JSON. Reads tokens from `IG_TOKEN_1MCREATIVE`, `IG_TOKEN_STRAIGHTFORKWARD` and `IG_TOKEN_LORD_UNBOTHERED`. |
 | `.github/workflows/instagram-feed.yml` | Runs the script daily and publishes the result to `instagram-feed-data`. |
 | `instagram-feed-data` branch | The live data: one file, `instagram-feed.json`, in one commit that each run replaces. |
 | `assets/data/instagram-feed.json` | The fallback copy bundled with the site (the Dec 10 hand-run fetch). It holds image links, captions, post types and dates, never a token. |
-| `assets/js/instagram-feed.js` | Reads the data branch (or the fallback), then draws one profile card per account and up to 10 posts. |
+| `assets/js/instagram-feed.js` | Reads the data branch (or the fallback), then draws one profile card per account and up to 10 posts, shared between the accounts. |
 | `life/index.md` | The `#instagram` section: loading placeholder, grid, error line and plain profile links. |
 | `_layouts/personal.html` | Loads `instagram-feed.js`. |
 | `assets/css/personal.css` | The `.ig-feed-*` and `.ig-profile-card` styles. |
@@ -67,11 +68,11 @@ pay for.
 ### Why this approach
 
 - Behold.so and Feedframer do this as a service, but their free tiers cover one
-  account and this site has two.
+  account and this site has three.
 - Elfsight's free tier allows more accounts, but it gives you its own widget
   rather than the data, so the row couldn't match the rest of the site.
 - Meta's Instagram Basic Display API, which worked with personal accounts, shut
-  down in December 2024. That is why both accounts must be Business or Creator.
+  down in December 2024. That is why every account must be Business or Creator.
 - Instagram's embed code needs each post's link added by hand and looks like
   Instagram, not like this site.
 
@@ -102,9 +103,9 @@ Meta's API only reads Business or Creator accounts.
 2. Profile → menu (☰) → **Settings** → **Account type and tools** →
    **Switch to professional account**.
 3. Pick any category and choose **Creator**. It's free and can be switched back.
-4. Repeat for `@straightforkward`.
+4. Repeat for `@straightforkward` and `@lord.unbothered`.
 
-## Part 2. Create the Meta app (once, shared by both accounts)
+## Part 2. Create the Meta app (once, shared by all the accounts)
 
 ### 2.1 Log in to Meta for Developers
 
@@ -287,13 +288,15 @@ is where to look.
    ```text
    1mcreative: fetched 12 media items
    Skipping IG_TOKEN_STRAIGHTFORKWARD: not set
+   Skipping IG_TOKEN_LORD_UNBOTHERED: not set
    Wrote 12 posts to …/assets/data/instagram-feed.json
    ```
 
-   The "Skipping" line is normal until the second account has a token.
+   A "Skipping" line is normal for an account that has no token yet.
    `No IG_TOKEN_* secrets are set.` means `T` is empty in this window: go back
-   to 4.1. With both tokens, run
-   `IG_TOKEN_1MCREATIVE="$T" IG_TOKEN_STRAIGHTFORKWARD="$T2" node scripts/fetch-instagram.js`.
+   to 4.1. With more tokens, put each in its own variable (Part 7) and name
+   them all:
+   `IG_TOKEN_1MCREATIVE="$T" IG_TOKEN_STRAIGHTFORKWARD="$T2" IG_TOKEN_LORD_UNBOTHERED="$T3" node scripts/fetch-instagram.js`.
 
 ### 4.5 Check the file has no token
 
@@ -381,8 +384,9 @@ value back, Claude included). Always check: on 2026-12-10 an earlier save never
 went through, and the list stayed empty until the secret was added again later
 that day.
 
-The second account's secret is `IG_TOKEN_STRAIGHTFORKWARD` (Part 7). No account
-ids are needed: each token tells the script which account it reads.
+The other accounts' secrets are `IG_TOKEN_STRAIGHTFORKWARD` and
+`IG_TOKEN_LORD_UNBOTHERED` (Part 7). No account ids are needed: each token
+tells the script which account it reads.
 
 ## Part 6. Add the daily workflow and run it
 
@@ -422,7 +426,9 @@ Then run it once:
 1. Repo → **Actions** → **Refresh Instagram feed** (in the list on the left) →
    **Run workflow** → branch `main` → **Run workflow**.
 2. Open the run when it appears (about a minute). The **Fetch posts** step
-   should print `1mcreative: fetched 12 media items` and `Wrote 12 posts …`.
+   should print a `fetched … media items` line for each account that has a
+   token (for example `1mcreative: fetched 12 media items`), then
+   `Wrote … posts …`.
    The **Publish to the instagram-feed-data branch** step should end with
    `* [new branch] … -> instagram-feed-data` on the first run, and with
    `(forced update)` on later runs.
@@ -437,19 +443,41 @@ From then on it runs every day at around 06:00 UTC (11:30 IST). Each run
 replaces the branch's one commit, so the branch never grows and `main` is never
 touched. To refresh by hand, use **Run workflow** again.
 
-## Part 7. Add the second account
+## Part 7. Add another account
 
-This hasn't been done yet, so it's the plan rather than a record.
+This hasn't been done yet, so it's the plan rather than a record. The site is
+ready for two more accounts:
 
-1. Part 1 for `@straightforkward`, if it's still a personal account.
-2. Part 3. It's already been added as a tester, so accept its invite if you
-   haven't (3.2), then click **Generate token** next to it and copy it.
-3. Optionally check it: in Terminal, type `T2=$(pbpaste)`, check it with
-   `echo ${#T2}`, and run the 4.2 check with `$T2` in place of `$T`. It should
-   name `straightforkward`.
-4. Save it as in Part 5, under the name `IG_TOKEN_STRAIGHTFORKWARD`.
-5. Run the workflow once (Part 6). Both accounts' posts merge into one row,
-   newest first, and a second profile card appears by itself.
+| Account | Tester invite | Variable for the 4.2 check | GitHub secret |
+| --- | --- | --- | --- |
+| `@straightforkward` | Sent | `T2` | `IG_TOKEN_STRAIGHTFORKWARD` |
+| `@lord.unbothered` | Not yet | `T3` | `IG_TOKEN_LORD_UNBOTHERED` |
+
+For each one:
+
+1. Part 1, if it's still a personal account.
+2. Part 3 with that account: send the tester invite if it hasn't been sent
+   (3.1), accept it while logged in to instagram.com as that account (3.2),
+   then click **Generate token** next to it and copy it (3.3).
+3. Optionally check it: in Terminal, type `T2=$(pbpaste)` (or `T3=$(pbpaste)`),
+   check it with `echo ${#T2}`, and run the 4.2 check with `$T2` in place of
+   `$T`. It should name that account. If it lists several, that token reads
+   all of them, which is fine: the script drops duplicate posts.
+4. Save it as in Part 5, under the secret name in the table.
+5. Run the workflow once (Part 6). The account's posts join the row and its
+   profile card appears by itself.
+
+The row stays at 10 posts and the accounts share it: each account's newest
+post, then each one's second newest, and so on (4, 3 and 3 with three
+accounts), shown newest first. An account with fewer posts leaves its places
+to the others. Without this, one busy account would push a quieter one, and
+its profile card, off the row.
+
+A fourth account needs a small code change first: one more name in
+`TOKEN_ENVS` in `scripts/fetch-instagram.js` and one more line in the `env:`
+block of `.github/workflows/instagram-feed.yml`. A secret name can't contain a
+dot, which is why `lord.unbothered` became `IG_TOKEN_LORD_UNBOTHERED`. Changing
+the workflow needs the `workflow` permission (Part 6).
 
 ## How the page shows the posts
 
@@ -460,7 +488,9 @@ the row:
 
 - One profile card per account, in the order the accounts first appear, linking
   to the Instagram profile.
-- Then up to 10 posts. Each shows its image, its first caption line (trailing
+- Then up to 10 posts, shared between the accounts (end of Part 7). The script
+  keeps every post it fetched, up to 12 per account, so there's enough to
+  share. Each post shows its image, its first caption line (trailing
   hashtags dropped, em dashes turned into commas per the site's copy rule), a
   short date, and a corner icon for videos and multi-photo posts.
 - A post whose image fails to load is removed. If none are left, the row hides
@@ -523,8 +553,8 @@ its thumbnail, because Meta's `media_url` for a video is the video file.
   token (3.3), save it again (Part 5), and run the workflow.
 - **Error 100 from `debug_token`**: expected for these tokens; ignore it.
 - **A workflow run failed**: open its log, which names the token and Meta's
-  error. If only one account's token failed, the other account's posts were
-  still published; the run is marked failed on purpose so GitHub emails you.
+  error. If some tokens failed, the other accounts' posts were still
+  published; the run is marked failed on purpose so GitHub emails you.
   If every token failed, nothing is published and the page keeps the last good
   data until its image links expire.
 - **The publish step fails with a 403**: the workflow's

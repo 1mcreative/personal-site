@@ -1,7 +1,7 @@
 // Self-hosted alternative to Behold.so, whose free tier only covers 1
-// connected Instagram account — this site needs 2. A scheduled GitHub
+// connected Instagram account — this site has 3. A scheduled GitHub
 // Action (.github/workflows/instagram-feed.yml, see scripts/fetch-instagram.js)
-// reads both accounts and publishes their merged, timestamp-sorted
+// reads every account and publishes their merged, timestamp-sorted
 // posts to the instagram-feed-data branch; this fetches that file.
 // No third-party service, no API key ever touches the browser, no
 // per-source limit.
@@ -32,7 +32,7 @@
     .then(function (data) {
       var posts = (data && data.posts) || [];
       if (!posts.length) throw new Error("Instagram feed data has no posts yet");
-      renderGrid(posts.slice(0, POST_COUNT));
+      renderGrid(pickPosts(posts, POST_COUNT));
     })
     .catch(function (err) {
       console.error("Instagram feed:", err);
@@ -54,6 +54,24 @@
         if (i + 1 < DATA_URLS.length) return loadFeed(i + 1);
         throw err;
       });
+  }
+
+  // Accounts share the row: each one's newest post, then each one's second
+  // newest, and so on, so a busy account can't push a quieter one (and its
+  // profile card) off the row. The picks keep the file's newest-first order.
+  function pickPosts(posts, count) {
+    var queues = new Map(); // keeps insertion order: the most recently active account first
+    posts.forEach(function (post) {
+      if (!queues.has(post.account)) queues.set(post.account, []);
+      queues.get(post.account).push(post);
+    });
+    var picked = [];
+    for (var round = 0; picked.length < count && picked.length < posts.length; round++) {
+      queues.forEach(function (queue) {
+        if (queue[round] && picked.length < count) picked.push(queue[round]);
+      });
+    }
+    return posts.filter(function (post) { return picked.indexOf(post) !== -1; });
   }
 
   function renderGrid(posts) {
