@@ -39,8 +39,8 @@
       showError();
     });
 
-  // no-cache, not the default: the workflow rewrites this file roughly
-  // daily, and a returning visitor's browser otherwise has no reason to
+  // no-cache, not the default: the workflow rewrites this file twice
+  // a day, and a returning visitor's browser otherwise has no reason to
   // ever re-check it once cached — confirmed directly in this session's
   // own local testing, where a stale cached response persisted across a
   // brand new tab until this was added.
@@ -119,7 +119,7 @@
     img.src = post.imageUrl;
     img.alt = caption ? "" : "Instagram post"; // the visible caption names the link
     img.loading = "lazy";
-    // Instagram's image links expire after about 5 days, so if the daily refresh
+    // Instagram's image links expire after about 5 days, so if the scheduled refresh
     // stops, drop the dead tile instead of showing a broken icon.
     img.onerror = function () {
       item.remove();
