@@ -15,7 +15,7 @@
   description: "Fans out into parallel agents that extract the JD's must-have keywords, audit the resume into a verified facts inventory, ask only for the gaps that can't be confirmed, write and ATS-score the bullets, run a humanize pass so the text reads like a person wrote it, then render a real PDF and Word file. Every line traces back to something the candidate actually confirmed."
   highlights:
     - "Parallel agents for JD analysis, resume audit, and gap mapping"
-    - "Fact-checks every bullet — zero invented metrics or placeholders"
+    - "Fact-checks every bullet and never invents a metric or leaves a placeholder"
     - "Scores against a real ATS rubric and fixes anything under 75"
     - "Humanize pass strips AI-sounding phrasing without touching a fact"
     - "Delivers an actual PDF and Word file, not just text in chat"
