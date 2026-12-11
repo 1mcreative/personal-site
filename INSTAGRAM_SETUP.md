@@ -18,10 +18,9 @@ token is saved in GitHub.
 | --- | --- |
 | Meta app, business portfolio, configuration | Done |
 | `@1mcreative`: professional account, tester invite, token | Done |
-| `@straightforkward` | Added as a tester. No token yet (Part 7) |
-| `@lord.unbothered` | Not started. The site is ready for its token (`IG_TOKEN_LORD_UNBOTHERED`, Part 7) |
-| Posts on the live site | Live, read from the `instagram-feed-data` branch. The copy bundled with the site (fetched by hand on Dec 10: [PR #89](https://github.com/1mcreative/personal-site/pull/89), [#99](https://github.com/1mcreative/personal-site/pull/99), [#101](https://github.com/1mcreative/personal-site/pull/101)) is only the fallback now |
-| Tokens saved as GitHub secrets | `IG_TOKEN_1MCREATIVE` done (Part 5). `IG_TOKEN_STRAIGHTFORKWARD` and `IG_TOKEN_LORD_UNBOTHERED` not yet |
+| `@straightforkward`, `@lord.unbothered`: tester invite, token | Done on Dec 11 (Part 7) |
+| Posts on the live site | All three accounts, read from the `instagram-feed-data` branch. The copy bundled with the site (fetched by hand on Dec 10: [PR #89](https://github.com/1mcreative/personal-site/pull/89), [#99](https://github.com/1mcreative/personal-site/pull/99), [#101](https://github.com/1mcreative/personal-site/pull/101)) is only the fallback now and holds `@1mcreative` alone |
+| Tokens saved as GitHub secrets | `IG_TOKEN_1MCREATIVE` (Dec 10), `IG_TOKEN_STRAIGHTFORKWARD` and `IG_TOKEN_LORD_UNBOTHERED` (Dec 11) |
 | Daily workflow on `main` | Running since [PR #103](https://github.com/1mcreative/personal-site/pull/103) was merged. First run started by hand on Dec 10, 18:31 UTC; after that, daily at 06:00 UTC (Part 6) |
 | `instagram-feed-data` branch | Created by that first run: one file, one commit |
 | Token expiry date | Unknown (see 2.5, step 7) |
@@ -205,11 +204,20 @@ Repeat this part for each account.
 
 ### 3.3 Generate and copy the token
 
-1. Back on **Generate access tokens**, the account is now listed. Click
-   **Generate token** next to it, and log in to Instagram if a window asks.
-2. Copy the token. It's one long string of letters and digits starting with
+1. In the same browser, be logged in to instagram.com as **this** account. Log
+   out of any other account first. The token only reads the accounts that
+   Meta's login window shares, and that window starts with whoever is logged
+   in: on Dec 11 the first tokens for `@straightforkward` and
+   `@lord.unbothered` were made while `@1mcreative` was logged in, and both
+   read `@1mcreative`.
+2. Back on **Generate access tokens**, the account is now listed. Click
+   **Generate token** next to it. In the window, check it shows this account
+   (switch if not), pick your business portfolio, and tick this account where
+   it lists accounts to share.
+3. Copy the token. It's one long string of letters and digits starting with
    `EAA`. Copy only that: no label, spaces or quotes. If you lose it, click
    **Generate token** again.
+4. Check which account it reads (4.1 and 4.2) before saving it anywhere.
 
 ## Part 4. Test the token and fetch the posts on your Mac
 
@@ -286,7 +294,7 @@ is where to look.
    Expected:
 
    ```text
-   1mcreative: fetched 12 media items
+   IG_TOKEN_1MCREATIVE reads @1mcreative: fetched 12 media items
    Skipping IG_TOKEN_STRAIGHTFORKWARD: not set
    Skipping IG_TOKEN_LORD_UNBOTHERED: not set
    Wrote 12 posts to …/assets/data/instagram-feed.json
@@ -301,10 +309,13 @@ is where to look.
 ### 4.5 Check the file has no token
 
 ```bash
-grep -c -E 'access_token|EAA' assets/data/instagram-feed.json
+grep -c -E 'access_token|EAA[A-Za-z0-9]{50,}' assets/data/instagram-feed.json
 ```
 
-It should print `0`. The file holds image links, captions, post types, dates
+It should print `0`. Search for `EAA` followed by 50 or more letters and
+digits, as above, not `EAA` alone: the 12-character `edm=` code in Instagram's
+image links can contain `EAA`, which made a plain `EAA` search count 12 matches
+in a clean file on Dec 11. The file holds image links, captions, post types, dates
 and account names, never a token.
 
 ### 4.6 Look at it locally
@@ -427,8 +438,9 @@ Then run it once:
    **Run workflow** → branch `main` → **Run workflow**.
 2. Open the run when it appears (about a minute). The **Fetch posts** step
    should print a `fetched … media items` line for each account that has a
-   token (for example `1mcreative: fetched 12 media items`), then
-   `Wrote … posts …`.
+   token (for example `IG_TOKEN_1MCREATIVE reads @1mcreative: fetched 12
+   media items`), then `Wrote … posts …`. A `can't read @…` warning means that
+   secret holds a token made for another account (see "When it breaks").
    The **Publish to the instagram-feed-data branch** step should end with
    `* [new branch] … -> instagram-feed-data` on the first run, and with
    `(forced update)` on later runs.
@@ -445,27 +457,47 @@ touched. To refresh by hand, use **Run workflow** again.
 
 ## Part 7. Add another account
 
-This hasn't been done yet, so it's the plan rather than a record. The site is
-ready for two more accounts:
+Done on 2026-12-11 for these two:
 
-| Account | Tester invite | Variable for the 4.2 check | GitHub secret |
-| --- | --- | --- | --- |
-| `@straightforkward` | Sent | `T2` | `IG_TOKEN_STRAIGHTFORKWARD` |
-| `@lord.unbothered` | Not yet | `T3` | `IG_TOKEN_LORD_UNBOTHERED` |
+| Account | Variable for the check | GitHub secret |
+| --- | --- | --- |
+| `@straightforkward` | `T2` | `IG_TOKEN_STRAIGHTFORKWARD` |
+| `@lord.unbothered` | `T3` | `IG_TOKEN_LORD_UNBOTHERED` |
 
 For each one:
 
 1. Part 1, if it's still a personal account.
-2. Part 3 with that account: send the tester invite if it hasn't been sent
-   (3.1), accept it while logged in to instagram.com as that account (3.2),
-   then click **Generate token** next to it and copy it (3.3).
-3. Optionally check it: in Terminal, type `T2=$(pbpaste)` (or `T3=$(pbpaste)`),
-   check it with `echo ${#T2}`, and run the 4.2 check with `$T2` in place of
-   `$T`. It should name that account. If it lists several, that token reads
-   all of them, which is fine: the script drops duplicate posts.
-4. Save it as in Part 5, under the secret name in the table.
+2. Part 3 with that account: the tester invite (3.1), accepted while logged in
+   to instagram.com as that account (3.2), then a token made while that
+   account is logged in (3.3).
+3. Check it. In Terminal, **type** `T2=$(pbpaste)` (or `T3=$(pbpaste)`) so the
+   clipboard still holds the token, then run:
+
+   ```bash
+   curl -s "https://graph.facebook.com/v27.0/me/assigned_instagram_accounts?fields=username&access_token=$T2" | grep -o '"username":"[^"]*"'
+   ```
+
+   It prints usernames only, never the token, and it must name this account.
+   If it lists several, that token reads all of them, which is fine: the
+   script drops duplicate posts. If it prints nothing, `echo ${#T2}` tells you
+   whether `T2` is empty.
+4. Save it under the secret name in the table, straight from Terminal (Part 5):
+
+   ```bash
+   printf %s "$T2" | gh secret set IG_TOKEN_STRAIGHTFORKWARD -R 1mcreative/personal-site
+   ```
+
 5. Run the workflow once (Part 6). The account's posts join the row and its
    profile card appears by itself.
+
+What happened on Dec 11: the first tokens saved for both accounts read
+`@1mcreative`, because they were made while the browser was logged in to
+Instagram as `@1mcreative`. The workflow run still passed, since every token
+worked, so the site quietly showed only `@1mcreative`. The step 3 check
+caught it. Made again while each account was logged in, the tokens read the
+right accounts, and the 14:31 UTC run fetched 12 posts from each. Since then
+the script also warns and fails the run when a secret's token can't read the
+account it's named for, so this can't pass quietly again.
 
 The row stays at 10 posts and the accounts share it: each account's newest
 post, then each one's second newest, and so on (4, 3 and 3 with three
@@ -473,9 +505,9 @@ accounts), shown newest first. An account with fewer posts leaves its places
 to the others. Without this, one busy account would push a quieter one, and
 its profile card, off the row.
 
-A fourth account needs a small code change first: one more name in
-`TOKEN_ENVS` in `scripts/fetch-instagram.js` and one more line in the `env:`
-block of `.github/workflows/instagram-feed.yml`. A secret name can't contain a
+A fourth account needs a small code change first: one more entry in `TOKENS`
+in `scripts/fetch-instagram.js` (secret name and the account it should read)
+and one more line in the `env:` block of `.github/workflows/instagram-feed.yml`. A secret name can't contain a
 dot, which is why `lord.unbothered` became `IG_TOKEN_LORD_UNBOTHERED`. Changing
 the workflow needs the `workflow` permission (Part 6).
 
@@ -526,8 +558,8 @@ its thumbnail, because Meta's `media_url` for a video is the video file.
 ## Reusing this on another site
 
 1. Copy `scripts/fetch-instagram.js` and `.github/workflows/instagram-feed.yml`. Change
-   `TOKEN_ENVS` in the script and the `env:` block in the workflow to one name
-   per token.
+   `TOKENS` in the script (each secret name and the account it should read)
+   and the `env:` block in the workflow to one name per token.
 2. Do Parts 1 to 6 for that repo. The Redirect URL in 2.5 can be that site's
    homepage.
 3. For the page, copy `instagram-feed.js` (change the repo in `DATA_URLS`), the
@@ -557,6 +589,11 @@ its thumbnail, because Meta's `media_url` for a video is the video file.
   published; the run is marked failed on purpose so GitHub emails you.
   If every token failed, nothing is published and the page keeps the last good
   data until its image links expire.
+- **A run warns `IG_TOKEN_… can't read @…`**: that secret holds a working token
+  for another account (the log line before it says which, and a
+  `holds the same token as` line means it's a copy of another secret). Make a
+  new token while logged in as the right account (3.3), check it (Part 7,
+  step 3) and update the secret. The other accounts' posts still went live.
 - **The publish step fails with a 403**: the workflow's
   `permissions: contents: write` was removed, or someone added a protection
   rule to `instagram-feed-data`.
