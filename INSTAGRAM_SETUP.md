@@ -21,24 +21,24 @@ token is saved in GitHub.
 | `@straightforkward`, `@lord.unbothered`: tester invite, token | Done on Dec 11 (Part 7) |
 | Posts on the live site | All three accounts, read from the `instagram-feed-data` branch. The copy bundled with the site (fetched by hand on Dec 10: [PR #89](https://github.com/1mcreative/personal-site/pull/89), [#99](https://github.com/1mcreative/personal-site/pull/99), [#101](https://github.com/1mcreative/personal-site/pull/101)) is only the fallback now and holds `@1mcreative` alone |
 | Tokens saved as GitHub secrets | `IG_TOKEN_1MCREATIVE` (Dec 10), `IG_TOKEN_STRAIGHTFORKWARD` and `IG_TOKEN_LORD_UNBOTHERED` (Dec 11) |
-| Daily workflow on `main` | Running since [PR #103](https://github.com/1mcreative/personal-site/pull/103) was merged. First run started by hand on Dec 10, 18:31 UTC; after that, daily at 06:00 UTC (Part 6) |
+| Scheduled workflow on `main` | Running since [PR #103](https://github.com/1mcreative/personal-site/pull/103) was merged. First run started by hand on Dec 10, 18:31 UTC. The 06:00 UTC daily slot never fired, so since Dec 11 it runs twice a day at 06:23 and 18:23 UTC (Part 6) |
 | `instagram-feed-data` branch | Created by that first run: one file, one commit |
 | Token expiry date | Unknown (see 2.5, step 7) |
 
 Each run gets image links that last about 4 days (the first run's expire on
-Dec 15 from 02:59 UTC), and the daily run replaces them before then. If the
+Dec 15 from 02:59 UTC), and the scheduled runs replace them long before then. If the
 runs stop, the posts disappear about 4 days after the last good one and the
 plain profile links show instead; see "When it breaks".
 
 ## How it works
 
-1. A GitHub Action runs `scripts/fetch-instagram.js` once a day.
+1. A GitHub Action runs `scripts/fetch-instagram.js` twice a day.
 2. The script uses each token (stored as a GitHub secret) to ask Meta for that
    account's 12 latest posts, merges them newest first, and saves them as
    `assets/data/instagram-feed.json` in the job's own copy of the repo.
 3. The Action publishes that one file to the `instagram-feed-data` branch,
-   replacing the previous day's. It never touches `main`, so there's no daily
-   commit there and no daily rebuild of the site.
+   replacing the previous run's. It never touches `main`, so there's no commit
+   there and no rebuild of the site.
 4. On `/life/`, `assets/js/instagram-feed.js` reads the file from that branch
    (through raw.githubusercontent.com, which serves files from public repos to
    any website). If GitHub doesn't answer, or before the first run has created
@@ -56,7 +56,7 @@ pay for.
 | File | Role |
 | --- | --- |
 | `scripts/fetch-instagram.js` | Calls Meta and writes the JSON. Reads tokens from `IG_TOKEN_1MCREATIVE`, `IG_TOKEN_STRAIGHTFORKWARD` and `IG_TOKEN_LORD_UNBOTHERED`. |
-| `.github/workflows/instagram-feed.yml` | Runs the script daily and publishes the result to `instagram-feed-data`. |
+| `.github/workflows/instagram-feed.yml` | Runs the script twice a day and publishes the result to `instagram-feed-data`. |
 | `instagram-feed-data` branch | The live data: one file, `instagram-feed.json`, in one commit that each run replaces. |
 | `assets/data/instagram-feed.json` | The fallback copy bundled with the site (the Dec 10 hand-run fetch). It holds image links, captions, post types and dates, never a token. |
 | `assets/js/instagram-feed.js` | Reads the data branch (or the fallback), then draws one profile card per account and up to 10 posts, shared between the accounts. |
@@ -222,7 +222,7 @@ Repeat this part for each account.
 ## Part 4. Test the token and fetch the posts on your Mac
 
 This is how the first posts got onto the site, and it's how to check a new
-token. Once the daily workflow has run (Part 6), refresh by running the
+token. Once the workflow has run (Part 6), refresh by running the
 workflow instead; see the end of 4.7.
 
 ### 4.1 Put the token in a Terminal variable
@@ -399,7 +399,7 @@ The other accounts' secrets are `IG_TOKEN_STRAIGHTFORKWARD` and
 `IG_TOKEN_LORD_UNBOTHERED` (Part 7). No account ids are needed: each token
 tells the script which account it reads.
 
-## Part 6. Add the daily workflow and run it
+## Part 6. Add the scheduled workflow and run it
 
 GitHub only lets a login with the `workflow` permission add files under
 `.github/workflows/`. Claude's GitHub login didn't have it, so on 2026-12-10 we
@@ -451,7 +451,13 @@ Then run it once:
    rebuild is needed. GitHub caches that file for up to 5 minutes, so the page
    can lag a run by that much.
 
-From then on it runs every day at around 06:00 UTC (11:30 IST). Each run
+From then on it runs twice a day, at about 06:23 and 18:23 UTC (11:53 and
+23:53 IST). It started out at 06:00 UTC once a day, but that first scheduled
+run on Dec 11 never happened. GitHub's docs say scheduled runs "can be
+delayed" and some "may be dropped" at busy times, which include "the start of
+every hour", so the times are now off the hour and twice as frequent. A skipped
+run sends no email; in Actions, scheduled runs show the event **Scheduled**,
+and the ones you start show **Manually run**. Each run
 replaces the branch's one commit, so the branch never grows and `main` is never
 touched. To refresh by hand, use **Run workflow** again.
 
@@ -602,9 +608,13 @@ its thumbnail, because Meta's `media_url` for a video is the video file.
 - **The browser console shows a 404 for `instagram-feed-data`**: the workflow
   hasn't run yet, so the branch doesn't exist and the page is using the bundled
   copy (4.6).
-- **The daily runs stopped**: GitHub turns off scheduled workflows in a public
+- **The scheduled runs stopped**: GitHub turns off scheduled workflows in a public
   repo after 60 days without activity. Actions → **Refresh Instagram feed** →
   **Enable workflow**.
+- **No Scheduled runs at all, only Manually run ones**: GitHub skipped them
+  without telling anyone, which is what happened to the 06:00 UTC slot on
+  Dec 11. Keep the cron off the start of the hour (Part 6), and start a run by
+  hand if the newest posts are more than a day old.
 - **Posts disappeared and the profile links show instead**: the image links
   expired. Each fetch gets links that last about 4 days and 8 hours from the
   moment it runs. Measured on Dec 10: a fetch at 03:14 UTC got links expiring
