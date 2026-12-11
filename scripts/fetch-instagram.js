@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Writes assets/data/instagram-feed.json: a merged, newest-first list of posts from
 // every Instagram account the IG_TOKEN_* secrets can read. A self-hosted alternative to
-// Behold.so, whose free tier covers 1 account (this site needs 2). Run daily by
+// Behold.so, whose free tier covers 1 account (this site has 3). Run daily by
 // .github/workflows/instagram-feed.yml, which publishes the file to the
 // instagram-feed-data branch that the frontend reads.
 //
@@ -16,12 +16,12 @@
 const fs = require("fs");
 const path = require("path");
 
-const TOKEN_ENVS = ["IG_TOKEN_1MCREATIVE", "IG_TOKEN_STRAIGHTFORKWARD"];
+// One per account. A secret name can't hold a dot, so lord.unbothered becomes LORD_UNBOTHERED.
+const TOKEN_ENVS = ["IG_TOKEN_1MCREATIVE", "IG_TOKEN_STRAIGHTFORKWARD", "IG_TOKEN_LORD_UNBOTHERED"];
 const GRAPH = "https://graph.facebook.com/v27.0";
 const OUTPUT_PATH = path.join(__dirname, "..", "assets", "data", "instagram-feed.json");
 const MEDIA_FIELDS = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp";
 const MEDIA_LIMIT = 12;
-const POST_COUNT = 12;
 
 async function graphGet(route, token) {
   const sep = route.includes("?") ? "&" : "?";
@@ -85,12 +85,13 @@ async function run() {
     process.exit(1);
   }
 
-  // One token can list both accounts, or two tokens can overlap, so dedupe by post id.
+  // One token can list several accounts, or two tokens can overlap, so dedupe by post id.
+  // No overall cap: a cut to the newest N would let a busy account push a quieter one
+  // out of the file. The page picks a fair share of these (see instagram-feed.js).
   const seen = new Set();
   const posts = all
     .filter(function (p) { return !seen.has(p.id) && seen.add(p.id); })
-    .sort(function (a, b) { return new Date(b.timestamp) - new Date(a.timestamp); })
-    .slice(0, POST_COUNT);
+    .sort(function (a, b) { return new Date(b.timestamp) - new Date(a.timestamp); });
 
   fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
   fs.writeFileSync(OUTPUT_PATH, JSON.stringify({ generatedAt: new Date().toISOString(), posts: posts }, null, 2) + "\n");
