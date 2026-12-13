@@ -207,6 +207,12 @@ Skip this part if the site you're applying this playbook to isn't Jekyll — Par
 - `google_analytics` in `_config.yml` and `_includes/analytics.html` on this repo
   hold the GA4 wiring: paste a real Measurement ID into `_config.yml` and it goes
   live sitewide with no other changes.
+- Telling search engines about changes: the `<key>.txt` file at the root and
+  `.github/workflows/indexnow.yml` submit every sitemap URL to IndexNow (Bing,
+  Yandex, Seznam, Naver, Yep and others) after each publish to `main`. Google is
+  not part of IndexNow and reads `sitemap.xml` on its own. Brave, whose index
+  Claude's web search uses, has its own form: search.brave.com/submit-url.
+  `llms.txt` is generated from page front matter; Google says it ignores it.
 - A page needs Jekyll front matter (even an empty `---` / `---` pair) to get
   Liquid processing at all. A file with no front matter is copied through
   byte-for-byte as a static file — any `{% %}`/`{{ }}` in it is never evaluated
