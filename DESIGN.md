@@ -198,6 +198,10 @@ A tap-to-open slider of real photos, each with a caption/location/date, behind `
 - **The info modal is a real lightbox, not a small form-sized popup.** `min(94vw, 1100px)` wide, image up to `min(68vh, 640px)` tall — direct feedback was "make it big... not like in small window." The photo is the dominant element; caption/metadata sit underneath, caption bumped to 1.1rem for legibility at this scale.
 - **A failed image load degrades gracefully instead of showing the browser's own broken-image icon.** Both the tile's and the modal's `<img>` carry a plain `onerror` attribute (no JS dependency, matches the project's "don't depend on JS for basic visibility" lesson from the intro-sequence failsafe below) that falls back to the exact same gradient look already used for empty-album placeholder tiles — an honest "this didn't load," not a jarring icon.
 
+## `/life/` galaxy chapter
+
+The last section before the footer (`assets/js/spiral-galaxy.js`), ported from the vgpu Spiral Galaxy example to raw WebGPU, with its own spiral arms in this page's blue and amber. Only one heavy canvas draws at a time: while the galaxy has the screen, `window.blackHoleCover(true)` pauses the black hole and CSS fades it out, so the footer below sits on plain `--bg`. The section and its side-nav icon stay `hidden` until a WebGPU adapter answers. Input is mouse and arrow keys only, so touch scrolling passes straight over it.
+
 ## `/life/` intro sequence: a CSS failsafe independent of JS
 
 Every real element on the page (nav, hero text, the Instagram/YouTube/Album sections) only becomes visible once `life-intro.js` successfully adds its `.is-visible` classes, driven by a `blackhole:ready` event from the WebGPU canvas plus timed staggers. If that script ever fails to run or complete in some visitor's browser — a security setting, a content blocker, any JS error — the page would stay stuck at `opacity: 0` indefinitely, with no way to recover short of a reload.

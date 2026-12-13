@@ -888,6 +888,87 @@ html:has(body.theme-personal) {
   margin: 0 0 var(--space-1);
 }
 
+/* Spiral Galaxy, the closing section (assets/js/spiral-galaxy.js): full bleed
+   like the card rows, fading at its top and bottom edges so the black hole
+   hands over to it without a hard seam. */
+.theme-personal .life-section.life-galaxy {
+  position: relative;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  height: 100vh;
+  height: 100svh;
+  padding: 0;
+}
+
+/* .life-section and .section-nav-link set display, which outranks [hidden]. */
+.theme-personal .life-section[hidden],
+.theme-personal .section-nav-link[hidden] {
+  display: none;
+}
+
+.theme-personal .galaxy-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  outline: none;
+  opacity: 0;
+  transition: opacity 0.8s var(--ease);
+  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 88%, transparent);
+  mask-image: linear-gradient(transparent, #000 22%, #000 88%, transparent);
+}
+
+.theme-personal .galaxy-canvas.is-ready {
+  opacity: 1;
+}
+
+.theme-personal .galaxy-canvas:active {
+  cursor: grabbing;
+}
+
+/* On the section: the canvas's own edges are masked away. */
+.theme-personal .life-galaxy:has(.galaxy-canvas:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Only where there is a mouse: touch scrolls straight past the canvas. */
+.theme-personal .galaxy-hint {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-3);
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  color: var(--muted);
+  pointer-events: none;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .theme-personal .galaxy-hint {
+    display: block;
+  }
+}
+
+/* Scatter is off under reduced motion, so don't offer it. */
+@media (prefers-reduced-motion: reduce) {
+  .theme-personal .galaxy-hint-scatter { display: none; }
+}
+
+/* While the galaxy has the screen the black hole behind it is paused
+   (spiral-galaxy.js) and faded out. */
+.theme-personal .life-hero {
+  transition: opacity 0.7s var(--ease);
+}
+
+.theme-personal.galaxy-covers .life-hero {
+  opacity: 0;
+}
+
 @media (min-width: 640px) {
   .theme-personal {
     --card-w: 220px;

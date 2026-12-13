@@ -1180,6 +1180,7 @@ fn tonemap(linearColor: vec3f, uv: vec2f) -> vec3f {
   var firstFrameSignaled = false;
   var canvasVisible = true;
   var documentVisible = !document.hidden;
+  var covered = false; // the galaxy section (spiral-galaxy.js) is over it
   var rafHandle = 0;
   var startTime = 0;
   var lastFrameAt;
@@ -1445,7 +1446,7 @@ fn tonemap(linearColor: vec3f, uv: vec2f) -> vec3f {
   }
 
   function reconcileLoop() {
-    var shouldRun = !disposed && documentVisible && canvasVisible;
+    var shouldRun = !disposed && documentVisible && canvasVisible && !covered;
     if (shouldRun === !!rafHandle) return;
     if (shouldRun) {
       lastFrameAt = undefined;
@@ -1579,6 +1580,13 @@ fn tonemap(linearColor: vec3f, uv: vec2f) -> vec3f {
 
   canvas.style.opacity = "0";
   canvas.style.transition = "opacity 500ms ease";
+
+  // Called by spiral-galaxy.js: this canvas is fixed to the viewport, so the
+  // IntersectionObserver below can't tell that another section covers it.
+  window.blackHoleCover = function (value) {
+    covered = value;
+    reconcileLoop();
+  };
 
   // Called by life-intro.js once the veil is ready to lift. Not wired to
   // fire on its own: a caller that never invokes this (a reduced-motion

@@ -1,4 +1,4 @@
-// Left-edge jump nav on /life/ — each icon (Instagram/YouTube/Album) goes
+// Left-edge jump nav on /life/ — each icon (Instagram/YouTube/Album/Galaxy) goes
 // colorful while its own section has any part on screen, and back to
 // monochrome once it doesn't. Deliberately per-icon, not a single
 // scroll-spy "winner": on a page this short, Youtube and Album can both be
