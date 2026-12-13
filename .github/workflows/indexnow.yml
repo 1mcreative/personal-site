@@ -1,0 +1,46 @@
+# Asks the IndexNow engines (Bing, Yandex, Seznam, Naver, Yep and others) to
+# re-read the site after each publish. Google is not part of IndexNow.
+name: Tell search engines about changes
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  pages: read
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: true
+
+env:
+  SITE: bhaveshnakum.com
+  # Public on purpose: it must match the file of the same name at the site root.
+  KEY: 4df3b6f088e9fe77392cefa0bbd7a6ea
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Wait for Pages to publish this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 30); do
+            [ "$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.status + " " + .commit')" = "built $GITHUB_SHA" ] && exit 0
+            sleep 10
+          done
+          echo "::warning::Pages has not reported this commit as built; submitting the live sitemap anyway"
+
+      - name: Submit the sitemap pages
+        run: |
+          set -euo pipefail
+          test "$(curl -fsS "https://$SITE/$KEY.txt")" = "$KEY"
+          curl -fsS "https://$SITE/sitemap.xml" | grep -o '<loc>[^<]*' | sed 's/<loc>//' |
+            jq -Rn --arg host "$SITE" --arg key "$KEY" '{host: $host, key: $key, urlList: [inputs]}' > body.json
+          code=$(curl -sS -o reply.txt -w '%{http_code}' -H 'Content-Type: application/json; charset=utf-8' --data @body.json https://api.indexnow.org/indexnow)
+          echo "IndexNow answered $code for $(jq '.urlList | length' body.json) URLs"
+          cat reply.txt
+          [ "$code" = 200 ] || [ "$code" = 202 ]
