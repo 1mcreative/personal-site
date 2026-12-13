@@ -273,6 +273,14 @@ permalink: /life/
   {% endif %}
 </section>
 
+<!-- spiral-galaxy.js shows this (and its side-nav icon) only where WebGPU
+     can draw it, so there is never an empty screen. -->
+<section class="life-section life-galaxy" id="galaxy" data-galaxy hidden>
+  <h2 class="sr-only">Galaxy</h2>
+  <canvas class="galaxy-canvas" tabindex="0" role="img" aria-label="A spiral galaxy of stars. Drag it, or use the arrow keys, to turn it."></canvas>
+  <p class="galaxy-hint">Drag to turn it.<span class="galaxy-hint-scatter"> Move your mouse through the stars.</span></p>
+</section>
+
 {% include photo-modal.html %}
 
 {% include video-modal.html %}
