@@ -136,10 +136,14 @@ struct Shade {
   let rim = pow(clamp(1.0 + d / 18.0, 0.0, 1.0), 2.0);
   var colour = mix(shade.card.rgb, shade.accent.rgb, rim * (0.06 + 0.2 * energy));
   let line = 1.0 - clamp(0.5 - (d + 1.25) * shade.dpr, 0.0, 1.0);
+  // A bright line just inside the edge, where glass catches the light.
+  let glint = exp(-pow((d + 2.5) / 1.2, 2.0));
+  colour = mix(colour, vec3f(1.0), glint * 0.8);
   colour = mix(colour, mix(shade.border.rgb, shade.accent.rgb, energy), line);
+  let solid = cov * max(shade.card.a, max(line, glint * 0.8));
   let shadow = exp(-max(d, 0.0) / 7.0) * (0.05 + 0.1 * energy) * (1.0 - cov);
   let ink = mix(vec3f(0.08, 0.1, 0.15), shade.accent.rgb, energy);
-  return vec4f(colour * cov + ink * shadow, cov + shadow);
+  return vec4f(colour * solid + ink * shadow, solid + shadow);
 }
 `
 };
@@ -834,7 +838,7 @@ function wobbleCode(seed        , amplitude        )         {
     }
 
     // A canvas with its own field texture and uniforms.
-    function createSurface(className) {
+    function createSurface(className, opacity) {
       var canvas = document.createElement("canvas");
       canvas.setAttribute("aria-hidden", "true");
       canvas.className = className;
@@ -843,6 +847,7 @@ function wobbleCode(seed        , amplitude        )         {
       var field = uniform(16 + MAX_PRIMS * PRIM_FLOATS * 4);
       var shade = uniform(64);
       shade.f.set(colours, 4);
+      shade.f[7] = opacity; // how solid the glass is
       var size = null;
       var tex = null;
       var binds = null;
@@ -900,7 +905,7 @@ function wobbleCode(seed        , amplitude        )         {
       };
     }
 
-    var grid = createSurface("skills-liquid-canvas");
+    var grid = createSurface("skills-liquid-canvas", 0.55);
     var canvas = grid.canvas;
     var dynamics = createDynamics({ smoothness: 1, reducedMotion: false });
     var last = 0;
@@ -912,7 +917,7 @@ function wobbleCode(seed        , amplitude        )         {
     // the card's place and the liquid follows it on its own canvas.
     var modal = document.getElementById("skill-modal");
     var panel = modal && modal.querySelector(".skill-modal-panel");
-    var popup = panel && createSurface("skill-modal-liquid");
+    var popup = panel && createSurface("skill-modal-liquid", 0.86);
     var popupDynamics = null;
     var popupCard = null;
     var popupFrame = 0;
@@ -938,23 +943,40 @@ function wobbleCode(seed        , amplitude        )         {
       popupFrame = requestAnimationFrame(renderPopup);
     }
 
+    function cardTransform(card) {
+      var from = card.getBoundingClientRect();
+      var to = panel.getBoundingClientRect();
+      return "translate(" + (from.left + from.width / 2 - to.left - to.width / 2) + "px," +
+        (from.top + from.height / 2 - to.top - to.height / 2) + "px) scale(" +
+        from.width / to.width + "," + from.height / to.height + ")";
+    }
+
+    var closing = false;
+    function closePopup(card, done) {
+      if (closing) return;
+      closing = true;
+      var timing = { duration: 460, easing: "cubic-bezier(0.6, 0, 0.3, 1)", fill: "forwards" };
+      var animations = [panel.animate([{ transform: "none" }, { transform: cardTransform(card) }], timing)];
+      Array.prototype.forEach.call(panel.children, function (child) {
+        animations.push(child.animate([{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }], timing));
+      });
+      animations.push(modal.querySelector(".lab-modal-backdrop").animate([{ opacity: 1 }, { opacity: 0 }], timing));
+      // A timer, not onfinish: the popup must still close if the tab stops painting.
+      setTimeout(function () {
+        done();
+        animations.forEach(function (a) { a.cancel(); });
+        closing = false;
+      }, timing.duration);
+    }
+
     function openPopup() {
       var btn = !modal.hidden && wrap.querySelector('[data-skill-toggle][aria-expanded="true"]');
       if (!btn) return;
       popupCard = btn.closest(".skill-card");
       popupDynamics = createDynamics({ smoothness: 1, reducedMotion: false, instant: true });
       popupLast = 0;
-      var from = popupCard.getBoundingClientRect();
-      var to = panel.getBoundingClientRect();
       var timing = { duration: 650, easing: "cubic-bezier(0.3, 1.25, 0.4, 1)" };
-      panel.animate([
-        {
-          transform: "translate(" + (from.left + from.width / 2 - to.left - to.width / 2) + "px," +
-            (from.top + from.height / 2 - to.top - to.height / 2) + "px) scale(" +
-            from.width / to.width + "," + from.height / to.height + ")"
-        },
-        { transform: "none" }
-      ], timing);
+      panel.animate([{ transform: cardTransform(popupCard) }, { transform: "none" }], timing);
       // The text waits for the shape, so it is not seen squashed.
       Array.prototype.forEach.call(panel.children, function (child) {
         child.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration: 650 });
@@ -1025,6 +1047,7 @@ function wobbleCode(seed        , amplitude        )         {
       observer.disconnect();
       popupObserver.disconnect();
       if (popup) {
+        delete window.skillsLiquidClose;
         popup.canvas.remove();
         modal.classList.remove("is-liquid-popup");
       }
@@ -1055,6 +1078,7 @@ function wobbleCode(seed        , amplitude        )         {
     if (popup) {
       modal.insertBefore(popup.canvas, panel);
       modal.classList.add("is-liquid-popup");
+      window.skillsLiquidClose = closePopup;
       popupObserver.observe(modal, { attributes: true, attributeFilter: ["hidden"] });
       openPopup(); // a shared /skills/#id link may already have opened it
     }
