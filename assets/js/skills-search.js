@@ -68,6 +68,16 @@
 
   function closeDetails(keepFocus) {
     if (!current) return;
+    // liquid-cards.js, when running, first pours the popup back into its card.
+    if (!keepFocus && window.skillsLiquidClose) {
+      window.skillsLiquidClose(current.card, function () { finishClose(); });
+      return;
+    }
+    finishClose(keepFocus);
+  }
+
+  function finishClose(keepFocus) {
+    if (!current) return;
     current.more.hidden = true;
     current.card.appendChild(current.more);
     if (current.btn) {

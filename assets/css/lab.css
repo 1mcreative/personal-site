@@ -1110,3 +1110,21 @@ body.lab-modal-open {
   background: transparent;
   box-shadow: none;
 }
+
+/* Soft colour behind the grid, so the see-through cards have something to show. */
+.skills-liquid.is-liquid::before {
+  content: "";
+  position: absolute;
+  inset: -16px;
+  z-index: -2;
+  pointer-events: none;
+  filter: blur(28px);
+  background:
+    radial-gradient(38% 30% at 18% 18%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 100%),
+    radial-gradient(34% 30% at 82% 45%, color-mix(in srgb, #8b5cf6 20%, transparent), transparent 100%),
+    radial-gradient(40% 30% at 30% 85%, color-mix(in srgb, #06b6d4 20%, transparent), transparent 100%);
+}
+
+.is-liquid-popup .lab-modal-backdrop {
+  backdrop-filter: blur(6px);
+}
