@@ -1096,3 +1096,17 @@ body.lab-modal-open {
   border-color: transparent;
   box-shadow: none;
 }
+
+/* Details popup: the panel's own box is painted by the canvas behind it. */
+.skill-modal-liquid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.is-liquid-popup .skill-modal-panel {
+  background: transparent;
+  box-shadow: none;
+}
