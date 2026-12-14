@@ -25,7 +25,7 @@ permalink: /lab/
     <h2>Foundations</h2>
     <p>Colors, type, and spacing: the tokens every other component here reads from.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -150,7 +150,7 @@ body {
     <h2>Buttons</h2>
     <p>Three distinct button identities: the same one always leads to the same place, regardless of which page it's on.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -534,7 +534,7 @@ body {
     <h2>Text Reveal Effects</h2>
     <p>Five ways to bring text onto the screen. Stock tabs are the original pasted React/Framer-Motion/GSAP components, condensed where a helper was pure boilerplate (per-prop ref syncing, alternate traversal modes); the core mechanic is complete and accurate. Ours tabs are the actual vanilla-JS files this site ships.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -2222,7 +2222,7 @@ export default function InkdropSpread({
     <h2>Background &amp; Ambient Effects</h2>
     <p>The homepage's backdrop went through several complete identities before landing on the globe. All of them still work, just unplugged.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -2524,7 +2524,7 @@ host.addEventListener("pointermove", function (e) {
     <h2>Hints &amp; Micro-interactions</h2>
     <p>Small, quiet signals: a lot of iteration on "just barely enough" for each of these.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -3022,7 +3022,7 @@ if (matchMedia("(hover: hover)").matches) {
     <h2>Cursor Effects</h2>
     <p>Things that follow your pointer or react to a click.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -3088,7 +3088,7 @@ if (matchMedia("(hover: hover)").matches) {
     <h2>Navigation</h2>
     <p>Getting around: the header at the top of this page, and the side nav on <code>/life/</code>.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -3193,7 +3193,7 @@ if (matchMedia("(hover: hover)").matches) {
     <h2>Media</h2>
     <p>The photo album and video rows from <code>/life/</code>, with the lightboxes they open.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -3256,7 +3256,7 @@ if (matchMedia("(hover: hover)").matches) {
     <h2>Widgets &amp; Characters</h2>
     <p>The homepage's status bar, the camera demo from my résumé, the contact form, and Kiddo.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -3319,7 +3319,7 @@ if (matchMedia("(hover: hover)").matches) {
     <h2>Games</h2>
     <p>What's behind "Getting bored?" in the footer: a picker and two small canvas games.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -3369,7 +3369,7 @@ if (matchMedia("(hover: hover)").matches) {
     <h2>Transitions</h2>
     <p>How you arrive somewhere matters as much as what's there.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">

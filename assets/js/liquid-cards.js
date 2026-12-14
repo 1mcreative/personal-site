@@ -1,21 +1,32 @@
-// Liquid cards on /skills/. The card shapes, their motion and the way they
-// merge are ported from vgpu's "Liquid Layout" example (https://vgpu.sh, MIT,
-// Copyright (c) 2025 Vercel, Inc.): field shader and card dynamics are the
-// example's own, React, Motion and vgpu are replaced by raw WebGPU and the Web
-// Animations API. The shading pass here is this site's: it paints the shapes in
-// the cards' own colours, so the page looks the same and only moves like liquid.
+// Liquid cards: any element marked data-liquid="<card selector>" paints liquid
+// glass behind its cards (WebGPU). Two optional extras on the same element:
+//   data-liquid-search="<input>"  the input whose filtering should flow
+//   data-liquid-popup="<popup>"   the popup its cards open (a [hidden] element
+//                                 with a role="dialog" panel). The page script
+//                                 marks the opening card data-liquid-open, and
+//                                 closes with window.liquidClose(card, hide),
+//                                 which pours the popup back before calling
+//                                 hide, or returns false when not running.
+// Styles: the "Liquid card shapes" block in assets/css/tokens.css.
+//
+// The card shapes, their motion and the way they merge are ported from vgpu's
+// "Liquid Layout" example (https://vgpu.sh, MIT, Copyright (c) 2025 Vercel,
+// Inc.): field shader and card dynamics are the example's own, React, Motion
+// and vgpu are replaced by raw WebGPU and the Web Animations API. The shading
+// pass here is this site's: it paints the shapes in the cards' own colours, so
+// the page looks the same and only moves like liquid.
 //
 // Progressive enhancement: with no WebGPU, with reduced motion, or if the
 // device is lost, the cards stay exactly as they were.
 (function () {
   "use strict";
-  var wrap = document.querySelector("[data-skills-liquid]");
-  if (!wrap || !navigator.gpu) return;
+  var wraps = Array.prototype.slice.call(document.querySelectorAll("[data-liquid]"));
+  if (!wraps.length || !navigator.gpu) return;
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
   if (calm.matches) return;
 
-  var cards = Array.prototype.slice.call(wrap.querySelectorAll(".skill-card"));
-  var input = document.querySelector("[data-skills-search-input]");
+  var MARGIN = 16; // how far a canvas overhangs its container, as in the CSS
+  var PAD = 240; // canvas kept above and below the screen on a tall container
 
   var SHADERS = {
 field: `struct VsOut { @builtin(position) position: vec4f, @location(0) uv: vec2f }
@@ -777,10 +788,12 @@ function wobbleCode(seed        , amplitude        )         {
   var FORMAT = "rgba16float";
 
   start().catch(function (error) {
-    wrap.classList.remove("is-liquid");
+    wraps.forEach(function (wrap) { wrap.classList.remove("is-liquid"); });
     console.warn("Liquid cards unavailable:", error);
   });
 
+  // One GPU device and set of pipelines for the page; each container and each
+  // popup gets its own canvas.
   async function start() {
     var adapter = await navigator.gpu.requestAdapter();
     if (!adapter) return;
@@ -810,15 +823,19 @@ function wobbleCode(seed        , amplitude        )         {
     }
     function rgba(css) {
       var n = css.match(/[\d.]+/g).map(Number);
-      return [n[0] / 255, n[1] / 255, n[2] / 255, 1];
+      var full = css.indexOf("color(") === 0 ? 1 : 255; // color(srgb ...) counts 0 to 1
+      return [n[0] / full, n[1] / full, n[2] / full, 1];
     }
-    var probe = document.createElement("i");
-    probe.style.color = "var(--accent)";
-    cards[0].appendChild(probe);
-    var accent = rgba(getComputedStyle(probe).color);
-    probe.remove();
-    var style = getComputedStyle(cards[0]);
-    var colours = rgba(style.backgroundColor).concat(rgba(style.borderTopColor), accent);
+    // The card's own background, border and accent, read before they are switched off.
+    function coloursOf(card) {
+      var probe = document.createElement("i");
+      probe.style.color = "var(--accent)";
+      card.appendChild(probe);
+      var accent = rgba(getComputedStyle(probe).color);
+      probe.remove();
+      var style = getComputedStyle(card);
+      return rgba(style.backgroundColor).concat(rgba(style.borderTopColor), accent);
+    }
 
     function bind(pipeline, entries) {
       return device.createBindGroup({
@@ -846,8 +863,6 @@ function wobbleCode(seed        , amplitude        )         {
       context.configure({ device: device, format: screenFormat, alphaMode: "premultiplied" });
       var field = uniform(16 + MAX_PRIMS * PRIM_FLOATS * 4);
       var shade = uniform(64);
-      shade.f.set(colours, 4);
-      shade.f[7] = opacity; // how solid the glass is
       var size = null;
       var tex = null;
       var binds = null;
@@ -879,7 +894,18 @@ function wobbleCode(seed        , amplitude        )         {
 
       return {
         canvas: canvas,
-        draw: function (dynamics, sample, dt) {
+        setColours: function (colours) {
+          shade.f.set(colours, 4);
+          shade.f[7] = opacity; // how solid the glass is
+        },
+        // Frees the textures of a canvas that is off screen.
+        release: function () {
+          if (tex) tex.destroy();
+          tex = size = null;
+          canvas.width = canvas.height = 1;
+        },
+        // shift: how far down its container this canvas starts, beyond the usual overhang.
+        draw: function (dynamics, sample, dt, shift) {
           var rect = canvas.getBoundingClientRect();
           if (rect.width < 1 || rect.height < 1) return;
           resize(rect);
@@ -888,11 +914,15 @@ function wobbleCode(seed        , amplitude        )         {
           var teleport = rect.width !== width;
           width = rect.width;
 
-          var liquid = dynamics.update(sample(rect), dt, [rect.width, rect.height], teleport);
+          // Cards are measured from the container, not the canvas, so moving the
+          // canvas with the scroll is not read as the cards moving.
+          var origin = { left: rect.left, top: rect.top - shift };
+          var liquid = dynamics.update(sample(origin), dt, [rect.width, rect.height], teleport);
           field.f.set([css[0], css[1]]);
           field.u[2] = liquid.count;
           field.f[3] = liquid.flow;
           field.f.set(liquid.data, 4);
+          if (shift) for (var i = 0; i < liquid.count; i++) field.f[5 + i * PRIM_FLOATS] -= shift; // each shape's y
           field.write();
           shade.f.set([css[0], css[1], size.dpr]);
           shade.write();
@@ -905,182 +935,262 @@ function wobbleCode(seed        , amplitude        )         {
       };
     }
 
-    var grid = createSurface("skills-liquid-canvas", 0.55);
-    var canvas = grid.canvas;
-    var dynamics = createDynamics({ smoothness: 1, reducedMotion: false });
-    var last = 0;
-    var frameId = 0;
-    var onScreen = true;
     var stopped = false;
+    var grids = [];
+    var popups = new Map();
 
-    // Details popup: the card flows into the panel. The panel is animated from
+    function gridOf(element) {
+      return grids.find(function (grid) { return grid.wrap.contains(element); });
+    }
+
+    // Popup: the opening card flows into the panel. The panel is animated from
     // the card's place and the liquid follows it on its own canvas.
-    var modal = document.getElementById("skill-modal");
-    var panel = modal && modal.querySelector(".skill-modal-panel");
-    var popup = panel && createSurface("skill-modal-liquid", 0.86);
-    var popupDynamics = null;
-    var popupCard = null;
-    var popupFrame = 0;
-    var popupLast = 0;
+    function createPopup(modal) {
+      var panel = modal.querySelector('[role="dialog"]');
+      if (!panel) return null;
+      var surface = createSurface("liquid-popup-canvas", 0.86);
+      var dynamics = null;
+      var card = null;
+      var frame = 0;
+      var last = 0;
+      var closing = false;
 
-    function samplePanel(origin) {
-      var r = panel.getBoundingClientRect();
-      return [{
-        id: popupCard.id, layer: "grid",
-        cx: r.left - origin.left + r.width / 2, cy: r.top - origin.top + r.height / 2,
-        hw: r.width / 2, hh: r.height / 2,
-        rotation: 0, offsetX: 0, offsetY: 0, scale: 1,
-        hue: 0, present: true, hovered: false, lifted: false
-      }];
-    }
-
-    function renderPopup(now) {
-      popupFrame = 0;
-      if (stopped || modal.hidden) return;
-      var dt = Math.min(0.05, popupLast ? (now - popupLast) / 1000 : 0.016);
-      popupLast = now;
-      popup.draw(popupDynamics, samplePanel, dt);
-      popupFrame = requestAnimationFrame(renderPopup);
-    }
-
-    function cardTransform(card) {
-      var from = card.getBoundingClientRect();
-      var to = panel.getBoundingClientRect();
-      return "translate(" + (from.left + from.width / 2 - to.left - to.width / 2) + "px," +
-        (from.top + from.height / 2 - to.top - to.height / 2) + "px) scale(" +
-        from.width / to.width + "," + from.height / to.height + ")";
-    }
-
-    var closing = false;
-    function closePopup(card, done) {
-      if (closing) return;
-      closing = true;
-      var timing = { duration: 460, easing: "cubic-bezier(0.6, 0, 0.3, 1)", fill: "forwards" };
-      var animations = [panel.animate([{ transform: "none" }, { transform: cardTransform(card) }], timing)];
-      Array.prototype.forEach.call(panel.children, function (child) {
-        animations.push(child.animate([{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }], timing));
-      });
-      animations.push(modal.querySelector(".lab-modal-backdrop").animate([{ opacity: 1 }, { opacity: 0 }], timing));
-      // A timer, not onfinish: the popup must still close if the tab stops painting.
-      setTimeout(function () {
-        done();
-        animations.forEach(function (a) { a.cancel(); });
-        closing = false;
-      }, timing.duration);
-    }
-
-    function openPopup() {
-      var btn = !modal.hidden && wrap.querySelector('[data-skill-toggle][aria-expanded="true"]');
-      if (!btn) return;
-      popupCard = btn.closest(".skill-card");
-      popupDynamics = createDynamics({ smoothness: 1, reducedMotion: false, instant: true });
-      popupLast = 0;
-      var timing = { duration: 650, easing: "cubic-bezier(0.3, 1.25, 0.4, 1)" };
-      panel.animate([{ transform: cardTransform(popupCard) }, { transform: "none" }], timing);
-      // The text waits for the shape, so it is not seen squashed.
-      Array.prototype.forEach.call(panel.children, function (child) {
-        child.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration: 650 });
-      });
-      cancelAnimationFrame(popupFrame);
-      // Draw once now so the first painted frame already has the card's shape.
-      renderPopup(performance.now());
-    }
-    var popupObserver = new MutationObserver(openPopup);
-
-    function sample(origin) {
-      return cards.filter(function (card) { return !card.hidden; }).map(function (card) {
-        var r = card.getBoundingClientRect();
-        return {
-          id: card.id, layer: "grid",
+      function samplePanel(origin) {
+        var r = panel.getBoundingClientRect();
+        return [{
+          id: card.id || "popup", layer: "grid",
           cx: r.left - origin.left + r.width / 2, cy: r.top - origin.top + r.height / 2,
           hw: r.width / 2, hh: r.height / 2,
           rotation: 0, offsetX: 0, offsetY: 0, scale: 1,
-          hue: Number(card.getAttribute("data-hue")) || 0,
-          present: true, hovered: card.matches(":hover, :focus-within"), lifted: false
-        };
-      });
-    }
+          hue: 0, present: true, hovered: false, lifted: false
+        }];
+      }
 
-    function render(now) {
-      frameId = 0;
-      if (stopped || !onScreen) return;
-      var dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
-      last = now;
-      grid.draw(dynamics, sample, dt);
-      schedule();
-    }
+      function render(now) {
+        frame = 0;
+        if (stopped || modal.hidden) return;
+        var dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+        last = now;
+        surface.draw(dynamics, samplePanel, dt, 0);
+        frame = requestAnimationFrame(render);
+      }
 
-    function schedule() {
-      if (!frameId && !stopped && onScreen) frameId = requestAnimationFrame(render);
-    }
+      function cardTransform(from) {
+        var a = from.getBoundingClientRect();
+        var b = panel.getBoundingClientRect();
+        return "translate(" + (a.left + a.width / 2 - b.left - b.width / 2) + "px," +
+          (a.top + a.height / 2 - b.top - b.height / 2) + "px) scale(" +
+          a.width / b.width + "," + a.height / b.height + ")";
+      }
 
-    // Search filtering reflows the grid at once. Replay each card's move from
-    // where it was (FLIP), so the glass has motion to follow.
-    var before = new Map();
-    function rememberPlaces() {
-      before.clear();
-      cards.forEach(function (card) { if (!card.hidden) before.set(card, card.getBoundingClientRect()); });
-    }
-    function replayMoves() {
-      before.forEach(function (from, card) {
-        if (card.hidden) return;
-        var to = card.getBoundingClientRect();
-        var dx = from.left - to.left, dy = from.top - to.top;
-        if (dx || dy) {
-          card.animate([{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "none" }],
-            { duration: 520, easing: "cubic-bezier(0.3, 1.15, 0.4, 1)" });
+      var popup = {
+        open: function () {
+          var opener = !modal.hidden && document.querySelector("[data-liquid-open]");
+          var grid = opener && gridOf(opener);
+          if (!grid || grid.popup !== popup) return;
+          card = opener;
+          surface.setColours(grid.colours);
+          dynamics = createDynamics({ smoothness: 1, reducedMotion: false, instant: true });
+          last = 0;
+          var timing = { duration: 650, easing: "cubic-bezier(0.3, 1.25, 0.4, 1)" };
+          panel.animate([{ transform: cardTransform(card) }, { transform: "none" }], timing);
+          // The text waits for the shape, so it is not seen squashed.
+          Array.prototype.forEach.call(panel.children, function (child) {
+            child.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration: 650 });
+          });
+          cancelAnimationFrame(frame);
+          // Draw once now so the first painted frame already has the card's shape.
+          render(performance.now());
+        },
+        close: function (target, done) {
+          if (closing) return;
+          closing = true;
+          var timing = { duration: 460, easing: "cubic-bezier(0.6, 0, 0.3, 1)", fill: "forwards" };
+          var animations = [panel.animate([{ transform: "none" }, { transform: cardTransform(target) }], timing)];
+          Array.prototype.forEach.call(panel.children, function (child) {
+            animations.push(child.animate([{ opacity: 1 }, { opacity: 0, offset: 0.35 }, { opacity: 0 }], timing));
+          });
+          var backdrop = modal.querySelector(".lab-modal-backdrop");
+          if (backdrop) animations.push(backdrop.animate([{ opacity: 1 }, { opacity: 0 }], timing));
+          // A timer, not onfinish: the popup must still close if the tab stops painting.
+          setTimeout(function () {
+            done();
+            animations.forEach(function (a) { a.cancel(); });
+            closing = false;
+          }, timing.duration);
+        },
+        start: function () {
+          modal.insertBefore(surface.canvas, panel);
+          modal.classList.add("is-liquid-popup");
+          watcher.observe(modal, { attributes: true, attributeFilter: ["hidden"] });
+          popup.open(); // a shared link may already have opened it
+        },
+        dispose: function () {
+          cancelAnimationFrame(frame);
+          watcher.disconnect();
+          surface.canvas.remove();
+          modal.classList.remove("is-liquid-popup");
         }
-      });
+      };
+      var watcher = new MutationObserver(function () { popup.open(); });
+      return popup;
     }
 
-    var observer = new IntersectionObserver(function (entries) {
-      onScreen = entries[entries.length - 1].isIntersecting;
-      last = 0;
-      schedule();
+    function popupFor(modal) {
+      if (!popups.has(modal)) popups.set(modal, createPopup(modal));
+      return popups.get(modal);
+    }
+
+    function createGrid(wrap) {
+      var cards = Array.prototype.slice.call(wrap.querySelectorAll(wrap.getAttribute("data-liquid")));
+      // shortcut: the field shader holds 32 shapes; split a bigger group into more containers.
+      if (!cards.length || cards.length > MAX_PRIMS) return null;
+      var search = wrap.getAttribute("data-liquid-search");
+      var input = search && document.querySelector(search);
+      var target = wrap.getAttribute("data-liquid-popup");
+      var modal = target && document.querySelector(target);
+      var surface = createSurface("liquid-canvas", 0.55);
+      var canvas = surface.canvas;
+      // Not a hovered card: its border is showing the accent just now.
+      var colours = coloursOf(cards.find(function (card) { return !card.matches(":hover"); }) || cards[0]);
+      surface.setColours(colours);
+      var dynamics = createDynamics({ smoothness: 1, reducedMotion: false });
+      var last = 0;
+      var frame = 0;
+      var onScreen = false;
+
+      function sample(origin) {
+        return cards.map(function (card, i) {
+          if (card.hidden) return null;
+          var r = card.getBoundingClientRect();
+          return {
+            id: card.id || "card-" + i, layer: "grid",
+            cx: r.left - origin.left + r.width / 2, cy: r.top - origin.top + r.height / 2,
+            hw: r.width / 2, hh: r.height / 2,
+            rotation: 0, offsetX: 0, offsetY: 0, scale: 1,
+            hue: Number(card.getAttribute("data-hue")) || 0,
+            present: true, hovered: card.matches(":hover, :focus-within"), lifted: false
+          };
+        }).filter(Boolean);
+      }
+
+      // On a tall container the canvas covers only the part on screen (plus PAD),
+      // so it costs what a short one does and stays under the GPU's texture size.
+      // Returns how far down it starts, or 0 when it covers the whole container.
+      function place() {
+        var box = wrap.getBoundingClientRect();
+        var height = window.innerHeight + 2 * PAD;
+        if (box.height + 2 * MARGIN <= height) {
+          canvas.style.top = canvas.style.height = "";
+          return 0;
+        }
+        var top = Math.round(Math.max(-MARGIN, Math.min(box.height + MARGIN - height, -box.top - PAD)));
+        canvas.style.top = top + "px";
+        canvas.style.height = height + "px";
+        return top + MARGIN;
+      }
+
+      function render(now) {
+        frame = 0;
+        if (stopped || !onScreen) return;
+        var dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
+        last = now;
+        var shift = place();
+        surface.draw(dynamics, sample, dt, shift);
+        schedule();
+      }
+
+      function schedule() {
+        if (!frame && !stopped && onScreen) frame = requestAnimationFrame(render);
+      }
+
+      // Search filtering reflows the grid at once. Replay each card's move from
+      // where it was (FLIP), so the glass has motion to follow.
+      var before = new Map();
+      function rememberPlaces() {
+        before.clear();
+        cards.forEach(function (card) { if (!card.hidden) before.set(card, card.getBoundingClientRect()); });
+      }
+      function replayMoves() {
+        before.forEach(function (from, card) {
+          if (card.hidden) return;
+          var to = card.getBoundingClientRect();
+          var dx = from.left - to.left, dy = from.top - to.top;
+          if (dx || dy) {
+            card.animate([{ transform: "translate(" + dx + "px," + dy + "px)" }, { transform: "none" }],
+              { duration: 520, easing: "cubic-bezier(0.3, 1.15, 0.4, 1)" });
+          }
+        });
+      }
+
+      return {
+        wrap: wrap,
+        colours: colours,
+        popup: modal ? popupFor(modal) : null,
+        show: function (visible) {
+          onScreen = visible;
+          last = 0;
+          if (visible) schedule();
+          else surface.release();
+        },
+        start: function () {
+          wrap.prepend(canvas);
+          cards.forEach(function (card) { card.classList.add("liquid-card"); });
+          wrap.classList.add("is-liquid");
+          if (input) {
+            // Capture runs before the page filters, the plain listener after it.
+            input.addEventListener("input", rememberPlaces, true);
+            input.addEventListener("input", replayMoves);
+          }
+        },
+        dispose: function () {
+          cancelAnimationFrame(frame);
+          if (input) {
+            input.removeEventListener("input", rememberPlaces, true);
+            input.removeEventListener("input", replayMoves);
+          }
+          cards.forEach(function (card) { card.classList.remove("liquid-card"); });
+          wrap.classList.remove("is-liquid");
+          canvas.remove();
+        }
+      };
+    }
+
+    wraps.forEach(function (wrap) {
+      var grid = createGrid(wrap);
+      if (grid) grids.push(grid);
     });
+
+    // Only containers near the screen are drawn.
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) { gridOf(entry.target).show(entry.isIntersecting); });
+    }, { rootMargin: PAD + "px 0px" });
 
     function dispose() {
       if (stopped) return;
       stopped = true;
-      cancelAnimationFrame(frameId);
-      cancelAnimationFrame(popupFrame);
       observer.disconnect();
-      popupObserver.disconnect();
-      if (popup) {
-        delete window.skillsLiquidClose;
-        popup.canvas.remove();
-        modal.classList.remove("is-liquid-popup");
-      }
-      if (input) {
-        input.removeEventListener("input", rememberPlaces, true);
-        input.removeEventListener("input", replayMoves);
-      }
+      grids.forEach(function (grid) { grid.dispose(); });
+      popups.forEach(function (popup) { if (popup) popup.dispose(); });
+      delete window.liquidClose;
       calm.removeEventListener("change", dispose);
-      wrap.classList.remove("is-liquid");
-      canvas.remove();
       device.destroy();
     }
 
     device.lost.then(dispose);
     calm.addEventListener("change", dispose);
     window.addEventListener("pagehide", function (e) { if (!e.persisted) dispose(); });
-    if (input) {
-      // Capture runs before skills-search.js filters, the plain listener after it.
-      input.addEventListener("input", rememberPlaces, true);
-      input.addEventListener("input", replayMoves);
-    }
 
-    wrap.prepend(canvas);
-    wrap.classList.add("is-liquid");
-    observer.observe(wrap);
-    schedule();
-
-    if (popup) {
-      modal.insertBefore(popup.canvas, panel);
-      modal.classList.add("is-liquid-popup");
-      window.skillsLiquidClose = closePopup;
-      popupObserver.observe(modal, { attributes: true, attributeFilter: ["hidden"] });
-      openPopup(); // a shared /skills/#id link may already have opened it
-    }
+    grids.forEach(function (grid) {
+      grid.start();
+      observer.observe(grid.wrap);
+    });
+    window.liquidClose = function (card, done) {
+      var grid = gridOf(card);
+      if (!grid || !grid.popup) return false;
+      grid.popup.close(card, done);
+      return true;
+    };
+    popups.forEach(function (popup) { if (popup) popup.start(); });
   }
 })();
