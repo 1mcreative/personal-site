@@ -400,8 +400,9 @@ function createDynamics(options                 ) {
       lift: sample.lifted ? 1 : 0,
       strain: [0, 0, 0],
       strainVelocity: [0, 0, 0],
-      enter: 0,
-      grow: 0,
+      // instant: the popup starts as the card itself, with no opening circle.
+      enter: settings.instant ? Infinity : 0,
+      grow: settings.instant ? 1 : 0,
       growVelocity: 0,
       offsetX: sample.offsetX,
       offsetY: sample.offsetY,
@@ -692,7 +693,7 @@ function createDynamics(options                 ) {
       // Cards arriving together open in reading order, one after another.
       entering.sort((a, b) => a.cy - b.cy || a.cx - b.cx);
       entering.forEach((blob, rank) => {
-        blob.enter = -rank * ENTER_STAGGER;
+        if (blob.enter !== Infinity) blob.enter = -rank * ENTER_STAGGER;
       });
 
       for (const [id, blob] of blobs) {
@@ -780,12 +781,7 @@ function wobbleCode(seed        , amplitude        )         {
     var adapter = await navigator.gpu.requestAdapter();
     if (!adapter) return;
     var device = await adapter.requestDevice();
-    var canvas = document.createElement("canvas");
-    canvas.setAttribute("aria-hidden", "true");
-    canvas.className = "skills-liquid-canvas";
-    var context = canvas.getContext("webgpu");
     var screenFormat = navigator.gpu.getPreferredCanvasFormat();
-    context.configure({ device: device, format: screenFormat, alphaMode: "premultiplied" });
 
     var pipelines = {};
     await Promise.all(Object.keys(SHADERS).map(async function (name) {
@@ -808,8 +804,6 @@ function wobbleCode(seed        , amplitude        )         {
         write: function () { device.queue.writeBuffer(this.buffer, 0, data); }
       };
     }
-    // Sizes and field order follow each WGSL struct's std140-style layout.
-    var u = { field: uniform(16 + MAX_PRIMS * PRIM_FLOATS * 4), shade: uniform(64) };
     function rgba(css) {
       var n = css.match(/[\d.]+/g).map(Number);
       return [n[0] / 255, n[1] / 255, n[2] / 255, 1];
@@ -820,43 +814,13 @@ function wobbleCode(seed        , amplitude        )         {
     var accent = rgba(getComputedStyle(probe).color);
     probe.remove();
     var style = getComputedStyle(cards[0]);
-    u.shade.f.set(rgba(style.backgroundColor), 4);
-    u.shade.f.set(rgba(style.borderTopColor), 8);
-    u.shade.f.set(accent, 12);
-
-    var size = null;
-    var tex = null;
-    var binds = {};
+    var colours = rgba(style.backgroundColor).concat(rgba(style.borderTopColor), accent);
 
     function bind(pipeline, entries) {
       return device.createBindGroup({
         layout: pipeline.getBindGroupLayout(0),
         entries: entries.map(function (resource, i) { return { binding: i, resource: resource }; })
       });
-    }
-
-    function resize(rect) {
-      var dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
-      var limit = device.limits.maxTextureDimension2D;
-      var w = Math.max(1, Math.min(limit, Math.round(rect.width * dpr)));
-      var h = Math.max(1, Math.min(limit, Math.round(rect.height * dpr)));
-      if (size && size.w === w && size.h === h) return;
-      var css = [Math.max(1, Math.round(w / dpr)), Math.max(1, Math.round(h / dpr))];
-      size = { w: w, h: h, dpr: dpr, css: css };
-      canvas.width = w;
-      canvas.height = h;
-      if (tex) tex.destroy();
-      tex = device.createTexture({
-        size: css,
-        format: FORMAT,
-        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
-      });
-      var view = tex.createView();
-      binds = {
-        view: view,
-        field: bind(pipelines.field, [{ buffer: u.field.buffer }]),
-        shade: bind(pipelines.shade, [view, sampler, { buffer: u.shade.buffer }])
-      };
     }
 
     function pass(encoder, view, pipeline, group) {
@@ -869,12 +833,137 @@ function wobbleCode(seed        , amplitude        )         {
       p.end();
     }
 
+    // A canvas with its own field texture and uniforms.
+    function createSurface(className) {
+      var canvas = document.createElement("canvas");
+      canvas.setAttribute("aria-hidden", "true");
+      canvas.className = className;
+      var context = canvas.getContext("webgpu");
+      context.configure({ device: device, format: screenFormat, alphaMode: "premultiplied" });
+      var field = uniform(16 + MAX_PRIMS * PRIM_FLOATS * 4);
+      var shade = uniform(64);
+      shade.f.set(colours, 4);
+      var size = null;
+      var tex = null;
+      var binds = null;
+      var width = 0;
+
+      function resize(rect) {
+        var dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+        var limit = device.limits.maxTextureDimension2D;
+        var w = Math.max(1, Math.min(limit, Math.round(rect.width * dpr)));
+        var h = Math.max(1, Math.min(limit, Math.round(rect.height * dpr)));
+        if (size && size.w === w && size.h === h) return;
+        var css = [Math.max(1, Math.round(w / dpr)), Math.max(1, Math.round(h / dpr))];
+        size = { w: w, h: h, dpr: dpr, css: css };
+        canvas.width = w;
+        canvas.height = h;
+        if (tex) tex.destroy();
+        tex = device.createTexture({
+          size: css,
+          format: FORMAT,
+          usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
+        });
+        var view = tex.createView();
+        binds = {
+          view: view,
+          field: bind(pipelines.field, [{ buffer: field.buffer }]),
+          shade: bind(pipelines.shade, [view, sampler, { buffer: shade.buffer }])
+        };
+      }
+
+      return {
+        canvas: canvas,
+        draw: function (dynamics, sample, dt) {
+          var rect = canvas.getBoundingClientRect();
+          if (rect.width < 1 || rect.height < 1) return;
+          resize(rect);
+          var css = size.css;
+          // Only a width change is a re-layout; a height change is search filtering, which should flow.
+          var teleport = rect.width !== width;
+          width = rect.width;
+
+          var liquid = dynamics.update(sample(rect), dt, [rect.width, rect.height], teleport);
+          field.f.set([css[0], css[1]]);
+          field.u[2] = liquid.count;
+          field.f[3] = liquid.flow;
+          field.f.set(liquid.data, 4);
+          field.write();
+          shade.f.set([css[0], css[1], size.dpr]);
+          shade.write();
+
+          var encoder = device.createCommandEncoder();
+          pass(encoder, binds.view, pipelines.field, binds.field);
+          pass(encoder, context.getCurrentTexture().createView(), pipelines.shade, binds.shade);
+          device.queue.submit([encoder.finish()]);
+        }
+      };
+    }
+
+    var grid = createSurface("skills-liquid-canvas");
+    var canvas = grid.canvas;
     var dynamics = createDynamics({ smoothness: 1, reducedMotion: false });
     var last = 0;
-    var width = 0;
     var frameId = 0;
     var onScreen = true;
     var stopped = false;
+
+    // Details popup: the card flows into the panel. The panel is animated from
+    // the card's place and the liquid follows it on its own canvas.
+    var modal = document.getElementById("skill-modal");
+    var panel = modal && modal.querySelector(".skill-modal-panel");
+    var popup = panel && createSurface("skill-modal-liquid");
+    var popupDynamics = null;
+    var popupCard = null;
+    var popupFrame = 0;
+    var popupLast = 0;
+
+    function samplePanel(origin) {
+      var r = panel.getBoundingClientRect();
+      return [{
+        id: popupCard.id, layer: "grid",
+        cx: r.left - origin.left + r.width / 2, cy: r.top - origin.top + r.height / 2,
+        hw: r.width / 2, hh: r.height / 2,
+        rotation: 0, offsetX: 0, offsetY: 0, scale: 1,
+        hue: 0, present: true, hovered: false, lifted: false
+      }];
+    }
+
+    function renderPopup(now) {
+      popupFrame = 0;
+      if (stopped || modal.hidden) return;
+      var dt = Math.min(0.05, popupLast ? (now - popupLast) / 1000 : 0.016);
+      popupLast = now;
+      popup.draw(popupDynamics, samplePanel, dt);
+      popupFrame = requestAnimationFrame(renderPopup);
+    }
+
+    function openPopup() {
+      var btn = !modal.hidden && wrap.querySelector('[data-skill-toggle][aria-expanded="true"]');
+      if (!btn) return;
+      popupCard = btn.closest(".skill-card");
+      popupDynamics = createDynamics({ smoothness: 1, reducedMotion: false, instant: true });
+      popupLast = 0;
+      var from = popupCard.getBoundingClientRect();
+      var to = panel.getBoundingClientRect();
+      var timing = { duration: 650, easing: "cubic-bezier(0.3, 1.25, 0.4, 1)" };
+      panel.animate([
+        {
+          transform: "translate(" + (from.left + from.width / 2 - to.left - to.width / 2) + "px," +
+            (from.top + from.height / 2 - to.top - to.height / 2) + "px) scale(" +
+            from.width / to.width + "," + from.height / to.height + ")"
+        },
+        { transform: "none" }
+      ], timing);
+      // The text waits for the shape, so it is not seen squashed.
+      Array.prototype.forEach.call(panel.children, function (child) {
+        child.animate([{ opacity: 0 }, { opacity: 0, offset: 0.45 }, { opacity: 1 }], { duration: 650 });
+      });
+      cancelAnimationFrame(popupFrame);
+      // Draw once now so the first painted frame already has the card's shape.
+      renderPopup(performance.now());
+    }
+    var popupObserver = new MutationObserver(openPopup);
 
     function sample(origin) {
       return cards.filter(function (card) { return !card.hidden; }).map(function (card) {
@@ -895,28 +984,7 @@ function wobbleCode(seed        , amplitude        )         {
       if (stopped || !onScreen) return;
       var dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
       last = now;
-      var rect = canvas.getBoundingClientRect();
-      if (rect.width >= 1 && rect.height >= 1) {
-        resize(rect);
-        var css = size.css;
-        // Only a width change is a re-layout; a height change is search filtering, which should flow.
-        var teleport = rect.width !== width;
-        width = rect.width;
-
-        var liquid = dynamics.update(sample(rect), dt, [rect.width, rect.height], teleport);
-        u.field.f.set([css[0], css[1]]);
-        u.field.u[2] = liquid.count;
-        u.field.f[3] = liquid.flow;
-        u.field.f.set(liquid.data, 4);
-        u.field.write();
-        u.shade.f.set([css[0], css[1], size.dpr]);
-        u.shade.write();
-
-        var encoder = device.createCommandEncoder();
-        pass(encoder, binds.view, pipelines.field, binds.field);
-        pass(encoder, context.getCurrentTexture().createView(), pipelines.shade, binds.shade);
-        device.queue.submit([encoder.finish()]);
-      }
+      grid.draw(dynamics, sample, dt);
       schedule();
     }
 
@@ -953,7 +1021,13 @@ function wobbleCode(seed        , amplitude        )         {
       if (stopped) return;
       stopped = true;
       cancelAnimationFrame(frameId);
+      cancelAnimationFrame(popupFrame);
       observer.disconnect();
+      popupObserver.disconnect();
+      if (popup) {
+        popup.canvas.remove();
+        modal.classList.remove("is-liquid-popup");
+      }
       if (input) {
         input.removeEventListener("input", rememberPlaces, true);
         input.removeEventListener("input", replayMoves);
@@ -977,5 +1051,12 @@ function wobbleCode(seed        , amplitude        )         {
     wrap.classList.add("is-liquid");
     observer.observe(wrap);
     schedule();
+
+    if (popup) {
+      modal.insertBefore(popup.canvas, panel);
+      modal.classList.add("is-liquid-popup");
+      popupObserver.observe(modal, { attributes: true, attributeFilter: ["hidden"] });
+      openPopup(); // a shared /skills/#id link may already have opened it
+    }
   }
 })();
