@@ -37,7 +37,7 @@ jobs:
       - name: Submit the sitemap pages
         run: |
           set -euo pipefail
-          test "$(curl -fsS "https://$SITE/$KEY.txt")" = "$KEY"
+          test "$(curl -fsS --retry 6 --retry-delay 10 --retry-all-errors "https://$SITE/$KEY.txt")" = "$KEY"
           curl -fsS "https://$SITE/sitemap.xml" | grep -o '<loc>[^<]*' | sed 's/<loc>//' |
             jq -Rn --arg host "$SITE" --arg key "$KEY" '{host: $host, key: $key, urlList: [inputs]}' > body.json
           code=$(curl -sS -o reply.txt -w '%{http_code}' -H 'Content-Type: application/json; charset=utf-8' --data @body.json https://api.indexnow.org/indexnow)
