@@ -25,7 +25,7 @@ permalink: /lab/
     <h2>Foundations</h2>
     <p>Colors, type, and spacing: the tokens every other component here reads from.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -150,7 +150,7 @@ body {
     <h2>Buttons</h2>
     <p>Three distinct button identities: the same one always leads to the same place, regardless of which page it's on.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -534,7 +534,7 @@ body {
     <h2>Text Reveal Effects</h2>
     <p>Five ways to bring text onto the screen. Stock tabs are the original pasted React/Framer-Motion/GSAP components, condensed where a helper was pure boilerplate (per-prop ref syncing, alternate traversal modes); the core mechanic is complete and accurate. Ours tabs are the actual vanilla-JS files this site ships.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -1501,7 +1501,7 @@ export default function KineticTextGrid(props: Props) {
       <div class="lab-card-head">
         <h3>Scramble Text</h3>
       </div>
-      <p class="lab-card-desc">Every character starts as a random same-case letter and locks to its real character in left-to-right order across a fixed duration. The reference's hover-triggered diffusion/wave re-glitching was cut on purpose: this runs on body copy meant to be read, and re-scrambling words under the cursor while someone reads would be a usability regression, not a flourish.</p>
+      <p class="lab-card-desc">Every character starts as a random same-case letter and locks to its real character in left-to-right order across a fixed duration. The real letter stays in place, hidden, and the random one is drawn over it, so lines never re-wrap while it runs. The reference's hover-triggered diffusion/wave re-glitching was cut on purpose: this runs on body copy meant to be read, and re-scrambling words under the cursor while someone reads would be a usability regression, not a flourish.</p>
       <div class="lab-tabs-nav">
         <button class="lab-tab-btn lab-tab-btn-active" data-tab="ours">Ours</button>
         <button class="lab-tab-btn" data-tab="stock">Stock reference</button>
@@ -1515,11 +1515,13 @@ export default function KineticTextGrid(props: Props) {
         </div>
         <script>
         (function () {
-          var GLITCH_UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ", GLITCH_LOWER = "abcdefghijklmnopqrstuvwxyz";
+          var WIDTH_GROUPS = ["fijlrt", "abcdeghknopqsuvxyz", "mw", "IJL", "ABCDEFGHKNOPQRSTUVXYZ", "MW"];
           function randomGlitch(ch) {
-            var isLower = ch === ch.toLowerCase() && ch !== ch.toUpperCase();
-            var pool = isLower ? GLITCH_LOWER : GLITCH_UPPER;
-            return pool[Math.floor(Math.random() * pool.length)];
+            for (var i = 0; i < WIDTH_GROUPS.length; i++) {
+              var pool = WIDTH_GROUPS[i];
+              if (pool.indexOf(ch) > -1) return pool[Math.floor(Math.random() * pool.length)];
+            }
+            return ch;
           }
           function run() {
             var el = document.getElementById("lab-scramble-target");
@@ -1533,7 +1535,9 @@ export default function KineticTextGrid(props: Props) {
               if (/^\s+$/.test(tok)) { el.appendChild(document.createTextNode(tok)); return; }
               for (var i = 0; i < tok.length; i++) {
                 var span = document.createElement("span");
-                span.textContent = randomGlitch(tok[i]);
+                span.className = "scramble-char is-scrambling";
+                span.textContent = tok[i];
+                span.setAttribute("data-g", randomGlitch(tok[i]));
                 el.appendChild(span);
                 chars.push({ span: span, real: tok[i], locked: false, lockAt: 0 });
               }
@@ -1548,8 +1552,8 @@ export default function KineticTextGrid(props: Props) {
               for (var i = 0; i < chars.length; i++) {
                 var c = chars[i];
                 if (c.locked) continue;
-                if (progress >= c.lockAt) { c.span.textContent = c.real; c.locked = true; }
-                else { allLocked = false; if (Math.random() < 0.35) c.span.textContent = randomGlitch(c.real); }
+                if (progress >= c.lockAt) { c.span.classList.remove("is-scrambling"); c.locked = true; }
+                else { allLocked = false; if (Math.random() < 0.35) c.span.setAttribute("data-g", randomGlitch(c.real)); }
               }
               if (!allLocked) requestAnimationFrame(tick);
             }
@@ -1566,7 +1570,25 @@ export default function KineticTextGrid(props: Props) {
         </script>
         <div class="lab-card-actions">
           <button class="lab-copy-btn" data-copy-url="/assets/js/scramble-intro.js">Copy JS</button>
+          <button class="lab-copy-btn" data-copy-target="snippet-scramble-css">Copy CSS</button>
         </div>
+        <details class="lab-code-details">
+          <summary>View CSS</summary>
+          <pre class="lab-code" id="snippet-scramble-css"><code>.scramble-char.is-scrambling {
+  position: relative;
+  -webkit-text-fill-color: transparent;
+}
+
+.scramble-char.is-scrambling::after {
+  content: attr(data-g);
+  content: attr(data-g) / "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  line-height: normal;
+  -webkit-text-fill-color: currentColor;
+}</code></pre>
+        </details>
       </div>
       <div class="lab-tab-panel" data-tab-panel="stock" hidden>
         <details class="lab-code-details" open>
@@ -2222,7 +2244,7 @@ export default function InkdropSpread({
     <h2>Background &amp; Ambient Effects</h2>
     <p>The homepage's backdrop went through several complete identities before landing on the globe. All of them still work, just unplugged.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -2524,7 +2546,7 @@ host.addEventListener("pointermove", function (e) {
     <h2>Hints &amp; Micro-interactions</h2>
     <p>Small, quiet signals: a lot of iteration on "just barely enough" for each of these.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -3022,7 +3044,7 @@ if (matchMedia("(hover: hover)").matches) {
     <h2>Cursor Effects</h2>
     <p>Things that follow your pointer or react to a click.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -3088,7 +3110,7 @@ if (matchMedia("(hover: hover)").matches) {
     <h2>Navigation</h2>
     <p>Getting around: the header at the top of this page, and the side nav on <code>/life/</code>.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -3193,7 +3215,7 @@ if (matchMedia("(hover: hover)").matches) {
     <h2>Media</h2>
     <p>The photo album and video rows from <code>/life/</code>, with the lightboxes they open.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -3256,7 +3278,7 @@ if (matchMedia("(hover: hover)").matches) {
     <h2>Widgets &amp; Characters</h2>
     <p>The homepage's status bar, the camera demo from my résumé, the contact form, and Kiddo.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -3319,7 +3341,7 @@ if (matchMedia("(hover: hover)").matches) {
     <h2>Games</h2>
     <p>What's behind "Getting bored?" in the footer: a picker and two small canvas games.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">
@@ -3369,7 +3391,7 @@ if (matchMedia("(hover: hover)").matches) {
     <h2>Transitions</h2>
     <p>How you arrive somewhere matters as much as what's there.</p>
   </div>
-  <div class="lab-grid">
+  <div class="lab-grid" data-liquid=".lab-card" data-liquid-popup="#lab-modal">
 
     <div class="lab-card">
       <div class="lab-card-head">

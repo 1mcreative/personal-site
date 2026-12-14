@@ -75,13 +75,15 @@ mv resume-tailor ~/.claude/skills/</code></pre></div>
 
 <p class="questions-count" data-skills-count aria-live="polite"></p>
 
+<!-- assets/js/liquid-cards.js paints liquid glass behind the cards here when the browser has WebGPU. -->
+<div data-liquid=".skill-card" data-liquid-popup="#skill-modal" data-liquid-search="[data-skills-search-input]">
 <div class="questions-list skills-grid-cards" data-skills-list>
   {% for skill in site.data.skills %}
   {% assign search_blob = skill.name | append: " " | append: skill.section | append: " " | append: skill.plugin | append: " " | append: skill.tagline | append: " " | append: skill.description | append: " " %}
   {% assign search_blob = search_blob | append: skill.tags | join: " " %}
   {% assign share_url = site.url | append: "/skills/#" | append: skill.id %}
   {% assign repo_url = "https://github.com/1mcreative/claude-skills-marketplace/tree/main/plugins/" | append: skill.plugin | append: "/skills/" | append: skill.id %}
-  <article class="question-card skill-card" id="{{ skill.id }}" data-search="{{ search_blob | downcase | escape }}">
+  <article class="question-card skill-card" id="{{ skill.id }}" data-hue="{% if skill.section == 'Career' %}0{% else %}1{% endif %}" data-search="{{ search_blob | downcase | escape }}">
     <div class="skill-card-top">
       <span class="skill-card-icon" aria-hidden="true">{{ skill.name | slice: 0, 1 }}</span>
       <div>
@@ -163,6 +165,7 @@ mv resume-tailor ~/.claude/skills/</code></pre></div>
     </div>
   </article>
   {% endfor %}
+</div>
 </div>
 
 <!-- One shared popup for every card's Details. Opening moves that card's

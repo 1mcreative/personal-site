@@ -196,6 +196,7 @@
   var restoreDemo = null;
   var restoreCode = null;
   var lastFocused = null;
+  var openCard = null;
 
   function findDemo(card) {
     var ours = card.querySelector(':scope > .lab-tab-panel[data-tab-panel="ours"]');
@@ -271,6 +272,11 @@
 
   function openLabModal(card) {
     lastFocused = document.activeElement;
+    // The card keeps its size while its demo is away, so the grid (and the
+    // liquid glass behind it) holds still under the popup.
+    openCard = card;
+    card.style.minHeight = card.offsetHeight + "px";
+    card.setAttribute("data-liquid-open", "");
 
     var h3 = card.querySelector(".lab-card-head h3");
     var desc = card.querySelector(".lab-card-desc");
@@ -311,6 +317,12 @@
 
   function closeLabModal() {
     if (modal.hidden) return;
+    // liquid-cards.js, when running, first pours the popup back into its card.
+    if (window.liquidClose && window.liquidClose(openCard, finishClose)) return;
+    finishClose();
+  }
+
+  function finishClose() {
     if (restoreDemo) {
       restoreDemo.parent.insertBefore(restoreDemo.node, restoreDemo.next);
       restoreDemo = null;
@@ -323,6 +335,8 @@
     modal.hidden = true;
     document.body.classList.remove("lab-modal-open");
     document.removeEventListener("keydown", onModalKeydown);
+    openCard.style.minHeight = "";
+    openCard.removeAttribute("data-liquid-open");
     if (lastFocused && typeof lastFocused.focus === "function") lastFocused.focus();
   }
 

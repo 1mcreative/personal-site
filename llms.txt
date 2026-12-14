@@ -1,0 +1,16 @@
+---
+---
+# Bhavesh Nakum
+
+> Senior Software Engineer at eBay in Bengaluru, India: backend architecture, distributed systems and big data platforms.
+
+## Pages
+{% assign pages = site.html_pages | where_exp: "p", "p.sitemap != false" | sort: "url" %}
+{%- for p in pages %}{% if p.title %}
+- [{% if p.url == "/" %}Home{% else %}{{ p.title }}{% endif %}]({{ p.url | absolute_url }}): {{ p.description }}
+{%- endif %}{% endfor %}
+
+## Profiles
+
+- [LinkedIn](https://www.linkedin.com/in/bhaveshnakum7)
+- [GitHub](https://github.com/1mcreative)
