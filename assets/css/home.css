@@ -1372,6 +1372,13 @@
   pointer-events: none;
 }
 
+/* Hidden until it plays. hero.js only shrinks it to the button's circle when
+   motion is allowed, so without this it blacked out the whole homepage for
+   reduced-motion (and script-less) visitors. */
+.life-wipe:not(.life-wipe-active) {
+  visibility: hidden;
+}
+
 /* The circle starts as the button's own slate (#12181f, so the swap onto it
    is invisible) and darkens to pure black as it grows, because /life/ opens
    on a #000 veil (personal.css, .life-intro-veil). Ending on a different
