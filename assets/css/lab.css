@@ -1069,26 +1069,25 @@ body.lab-modal-open {
   overflow-wrap: anywhere;
 }
 
-/* Liquid glass behind the skill cards (assets/js/liquid-cards.js). Everything
-   here is under .is-liquid, which the script adds only once WebGPU is running. */
+/* Liquid card shapes (assets/js/liquid-cards.js). The script paints each card's
+   own background, border and shadow on a canvas behind it, so only those are
+   switched off here. Everything is under .is-liquid, added once WebGPU runs. */
 .skills-liquid {
   position: relative;
 }
 
 .skills-liquid.is-liquid {
   isolation: isolate;
-  padding: var(--space-3);
-  border-radius: 24px;
-  overflow: hidden;
-  background: #0b0c0f;
 }
 
 .skills-liquid-canvas {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  top: -16px;
+  left: -16px;
+  width: calc(100% + 32px);
+  height: calc(100% + 32px);
   z-index: -1;
+  pointer-events: none;
 }
 
 .is-liquid .skill-card,
@@ -1096,43 +1095,4 @@ body.lab-modal-open {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
-  border-radius: 20px;
-  color: #eceef2;
-  --bg: #17181d;
-  --text: #eceef2;
-  --muted: rgba(236, 238, 242, 0.68);
-  --border: rgba(255, 255, 255, 0.2);
-  --surface: rgba(255, 255, 255, 0.08);
-  --accent: #7ab8ff;
-}
-
-.is-liquid .skill-card :is(.skill-card-name, .skill-card-tagline) {
-  color: var(--text);
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
-}
-
-.is-liquid .skill-card .skill-card-tagline {
-  color: var(--muted);
-}
-
-.is-liquid .skill-card .skill-pill {
-  background: var(--surface);
-  border-color: var(--border);
-  color: var(--muted);
-}
-
-.is-liquid .skill-card .skill-pill-section {
-  color: var(--accent);
-}
-
-.is-liquid .skill-card .filter-chip {
-  background: var(--surface);
-  border-color: var(--border);
-  color: var(--text);
-}
-
-@media (max-width: 640px) {
-  .skills-liquid.is-liquid {
-    padding: 8px;
-  }
 }
