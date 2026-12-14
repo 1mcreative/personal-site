@@ -34,15 +34,18 @@
 
   var started = false;
 
-  var GLITCH_UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-  var GLITCH_LOWER = "abcdefghijklmnopqrstuvwxyz";
+  // Random letters come from the real letter's own width group, so the one
+  // drawn over it neither overlaps its neighbours nor leaves a gap.
+  var WIDTH_GROUPS = ["fijlrt", "abcdeghknopqsuvxyz", "mw", "IJL", "ABCDEFGHKNOPQRSTUVXYZ", "MW"];
   var TOTAL_MS = 1400;
   var GLITCH_CHANCE = 0.35; // per-frame chance a still-scrambling char changes
 
   function randomGlitch(ch) {
-    var isLower = ch === ch.toLowerCase() && ch !== ch.toUpperCase();
-    var pool = isLower ? GLITCH_LOWER : GLITCH_UPPER;
-    return pool[Math.floor(Math.random() * pool.length)];
+    for (var i = 0; i < WIDTH_GROUPS.length; i++) {
+      var pool = WIDTH_GROUPS[i];
+      if (pool.indexOf(ch) > -1) return pool[Math.floor(Math.random() * pool.length)];
+    }
+    return ch; // punctuation and accented letters stay put
   }
 
   function start() {
@@ -63,8 +66,12 @@
       }
       for (var i = 0; i < tok.length; i++) {
         var span = document.createElement("span");
-        span.className = "scramble-char";
-        span.textContent = randomGlitch(tok[i]);
+        // The real letter stays in place (hidden) so line widths never
+        // change; the glitch letter is drawn over it (home.css). Swapping the
+        // text itself re-wrapped the lines on every frame and shifted the page.
+        span.className = "scramble-char is-scrambling";
+        span.textContent = tok[i];
+        span.setAttribute("data-g", randomGlitch(tok[i]));
         el.appendChild(span);
         chars.push({ span: span, real: tok[i], locked: false, lockAt: 0 });
       }
@@ -84,12 +91,12 @@
         var c = chars[i];
         if (c.locked) continue;
         if (progress >= c.lockAt) {
-          c.span.textContent = c.real;
+          c.span.classList.remove("is-scrambling");
           c.locked = true;
         } else {
           allLocked = false;
           if (Math.random() < GLITCH_CHANCE) {
-            c.span.textContent = randomGlitch(c.real);
+            c.span.setAttribute("data-g", randomGlitch(c.real));
           }
         }
       }
