@@ -56,6 +56,7 @@
     if (!modal || !more) return;
     if (current) closeDetails(true);
     current = { card: card, more: more, btn: btn };
+    card.setAttribute("data-liquid-open", "");
     titleEl.textContent = card.querySelector(".skill-card-name").textContent;
     taglineEl.textContent = card.querySelector(".skill-card-tagline").textContent;
     slot.appendChild(more);
@@ -69,10 +70,7 @@
   function closeDetails(keepFocus) {
     if (!current) return;
     // liquid-cards.js, when running, first pours the popup back into its card.
-    if (!keepFocus && window.skillsLiquidClose) {
-      window.skillsLiquidClose(current.card, function () { finishClose(); });
-      return;
-    }
+    if (!keepFocus && window.liquidClose && window.liquidClose(current.card, function () { finishClose(); })) return;
     finishClose(keepFocus);
   }
 
@@ -86,6 +84,7 @@
     }
     modal.hidden = true;
     document.body.classList.remove("lab-modal-open");
+    current.card.removeAttribute("data-liquid-open");
     current = null;
   }
 

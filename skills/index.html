@@ -76,7 +76,7 @@ mv resume-tailor ~/.claude/skills/</code></pre></div>
 <p class="questions-count" data-skills-count aria-live="polite"></p>
 
 <!-- assets/js/liquid-cards.js paints liquid glass behind the cards here when the browser has WebGPU. -->
-<div class="skills-liquid" data-skills-liquid>
+<div data-liquid=".skill-card" data-liquid-popup="#skill-modal" data-liquid-search="[data-skills-search-input]">
 <div class="questions-list skills-grid-cards" data-skills-list>
   {% for skill in site.data.skills %}
   {% assign search_blob = skill.name | append: " " | append: skill.section | append: " " | append: skill.plugin | append: " " | append: skill.tagline | append: " " | append: skill.description | append: " " %}

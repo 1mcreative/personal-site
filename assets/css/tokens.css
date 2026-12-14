@@ -1672,3 +1672,64 @@ p {
 .is-talking .site-guide-btn svg { animation: guide-talk 0.22s ease-in-out infinite; }
 @keyframes guide-talk { 50% { transform: scale(1.04, 0.96) translateY(1px); } }
 @media (prefers-reduced-motion: reduce) { .site-guide-panel::before, .site-guide-panel::after, .is-talking .site-guide-btn svg, .site-guide-panel nav a { animation: none; } }
+
+/* Liquid card shapes (assets/js/liquid-cards.js), for any container marked
+   data-liquid. The script paints each card's own background, border and shadow
+   on a canvas behind it, so only those are switched off here. Everything is
+   under .is-liquid, added once WebGPU runs. */
+[data-liquid] {
+  position: relative;
+}
+
+[data-liquid].is-liquid {
+  isolation: isolate;
+}
+
+.liquid-canvas {
+  position: absolute;
+  top: -16px;
+  left: -16px;
+  width: calc(100% + 32px);
+  height: calc(100% + 32px); /* the script shortens this on tall containers */
+  z-index: -1;
+  pointer-events: none;
+}
+
+.is-liquid .liquid-card,
+.is-liquid .liquid-card:hover {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Popup: the panel's own box is painted by the canvas behind it. */
+.liquid-popup-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.is-liquid-popup [role="dialog"] {
+  background: transparent;
+  box-shadow: none;
+}
+
+.is-liquid-popup .lab-modal-backdrop {
+  backdrop-filter: blur(6px);
+}
+
+/* Soft colour behind the cards, so the see-through glass has something to show. */
+[data-liquid].is-liquid::before {
+  content: "";
+  position: absolute;
+  inset: -16px;
+  z-index: -2;
+  pointer-events: none;
+  filter: blur(28px);
+  background:
+    radial-gradient(38% 30% at 18% 18%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 100%),
+    radial-gradient(34% 30% at 82% 45%, color-mix(in srgb, #8b5cf6 20%, transparent), transparent 100%),
+    radial-gradient(40% 30% at 30% 85%, color-mix(in srgb, #06b6d4 20%, transparent), transparent 100%);
+}
