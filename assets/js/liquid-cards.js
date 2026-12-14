@@ -1,9 +1,9 @@
-// Liquid glass under the /skills/ cards. A plain-JS port of vgpu's
-// "Liquid Layout" example (https://vgpu.sh, MIT, Copyright (c) 2025 Vercel,
-// Inc.): the shaders and the card dynamics are the example's own, React,
-// Motion and vgpu are replaced by raw WebGPU and the Web Animations API. The
-// glass optics credit, from the original: Liquid Glass Studio
-// (github.com/iyinchao/liquid-glass-studio, MIT).
+// Liquid cards on /skills/. The card shapes, their motion and the way they
+// merge are ported from vgpu's "Liquid Layout" example (https://vgpu.sh, MIT,
+// Copyright (c) 2025 Vercel, Inc.): field shader and card dynamics are the
+// example's own, React, Motion and vgpu are replaced by raw WebGPU and the Web
+// Animations API. The shading pass here is this site's: it paints the shapes in
+// the cards' own colours, so the page looks the same and only moves like liquid.
 //
 // Progressive enhancement: with no WebGPU, with reduced motion, or if the
 // device is lost, the cards stay exactly as they were.
@@ -18,67 +18,6 @@
   var input = document.querySelector("[data-skills-search-input]");
 
   var SHADERS = {
-backdrop: `struct VsOut { @builtin(position) position: vec4f, @location(0) uv: vec2f }
-@vertex fn vs_main(@builtin(vertex_index) i: u32) -> VsOut {
-  let xy = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
-  return VsOut(vec4f(xy.x * 2.0 - 1.0, 1.0 - xy.y * 2.0, 0.0, 1.0), xy);
-}
-
-struct Backdrop {
-  viewport: vec2f,
-  time: f32,
-  dim: f32,
-  dpr: f32,
-}
-
-@group(0) @binding(0) var<uniform> backdrop: Backdrop;
-
-const MINOR = 24.0;
-const MAJOR_EVERY = 5.0;
-const MINOR_WIDTH = 0.5;
-const MAJOR_WIDTH = 1.0;
-const MINOR_INK = 0.2;
-const MAJOR_INK = 0.55;
-const LINE_GLOW = vec3f(0.0006, 0.00065, 0.0008);
-const LIT = vec3f(0.03, 0.032, 0.038);
-const FAR = vec3f(0.0018, 0.002, 0.0026);
-const ACCENT = vec3f(0.0016, 0.0014, 0.0048);
-const ACCENT_AT = vec2f(1.1, 1.2);
-const ACCENT_REACH = 1.2;
-const LIGHT = vec2f(-0.08, -0.22);
-const REACH = 2.1;
-
-fn floorColour(uv: vec2f) -> vec3f {
-  let aspect = backdrop.viewport.x / max(backdrop.viewport.y, 1.0);
-  let d = length((uv - LIGHT) * vec2f(aspect, 1.0)) / REACH;
-  let falloff = smoothstep(0.0, 1.0, d);
-  let accent = 1.0 - smoothstep(0.0, 1.0, length((uv - ACCENT_AT) * vec2f(aspect, 1.0)) / ACCENT_REACH);
-  return mix(LIT, FAR, pow(falloff, 1.15)) + ACCENT * accent;
-}
-
-fn lineDistance(q: vec2f, pitch: f32) -> f32 {
-  let e = abs(fract(q / pitch + 0.5) - 0.5) * pitch;
-  return min(e.x, e.y);
-}
-
-fn lineInk(dist: f32, width: f32) -> f32 {
-  let w = max(width, 1.0);
-  return min(width, 1.0) * (1.0 - smoothstep(0.5 * w - 0.5, 0.5 * w + 0.5, dist));
-}
-
-@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
-  let dpr = max(backdrop.dpr, 1.0);
-  let major = MINOR * MAJOR_EVERY;
-  let origin = floor((backdrop.viewport - floor(backdrop.viewport / major) * major) * 0.5 * dpr) + 0.5;
-  let q = uv * backdrop.viewport * dpr - origin;
-  let minor = lineInk(lineDistance(q, MINOR * dpr), MINOR_WIDTH * dpr);
-  let majorLine = lineInk(lineDistance(q, major * dpr), MAJOR_WIDTH * dpr);
-  let ink = max(MINOR_INK * minor, MAJOR_INK * majorLine) * (1.0 - backdrop.dim * 0.8);
-  let colour = floorColour(uv) * (1.0 + ink) + LINE_GLOW * ink;
-  let fade = mix(1.0, 0.9, backdrop.dim);
-  return vec4f(colour * fade, 0.0);
-}
-`,
 field: `struct VsOut { @builtin(position) position: vec4f, @location(0) uv: vec2f }
 @vertex fn vs_main(@builtin(vertex_index) i: u32) -> VsOut {
   let xy = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
@@ -177,329 +116,30 @@ shade: `struct VsOut { @builtin(position) position: vec4f, @location(0) uv: vec2
 
 struct Shade {
   viewport: vec2f,
-  fieldTexel: vec2f,
-  light: vec3f,
   dpr: f32,
-  refraction: f32,
-  dispersion: f32,
-  lens: f32,
-  gridDim: f32,
-  panelHue: f32,
-  panelEnergy: f32,
-  panelLift: f32,
+  card: vec4f,
+  border: vec4f,
+  accent: vec4f,
 }
 
 @group(0) @binding(0) var fieldTex: texture_2d<f32>;
-@group(0) @binding(1) var backdropTex: texture_2d<f32>;
-@group(0) @binding(2) var samp: sampler;
-@group(0) @binding(3) var<uniform> shade: Shade;
-
-const FRESNEL_WIDTH = 4.0;
-const ENVIRONMENT = vec3f(0.009, 0.0098, 0.0125);
-const SOFT_LIGHT = vec3f(0.05, 0.052, 0.058);
-const SOFT_FOCUS = 3.0;
-const LINE = vec3f(0.42, 0.44, 0.48) * 0.2;
-const KEY = vec2f(-0.7071, -0.7071);
-const GLASS_BODY = vec3f(0.0016, 0.0017, 0.0022);
-const SHEEN = vec3f(0.0075, 0.0078, 0.0088);
-const KEY_LIGHT = vec2f(-0.08, -0.22);
-const SHEEN_REACH = 1.7;
-const VGPU_TINT = vec3f(0.35, 0.66, 1.0);
-const MOTION_TINT = vec3f(0.66, 0.46, 1.0);
-const SHADOW_OFFSET = vec2f(4.0, 14.0);
-const SHADOW_FALLOFF = 26.0;
-const SHADOW = 0.1;
-const SHADOW_INNER = 18.0;
-const GRID_THROUGH = 0.12;
-const PANEL_SMOKE = 0.78;
-
-fn tint(hue: f32) -> vec3f {
-  return mix(VGPU_TINT, MOTION_TINT, clamp(hue, 0.0, 1.0));
-}
-
-fn fieldAt(uv: vec2f) -> vec4f {
-  return textureSampleLevel(fieldTex, samp, uv, 0.0);
-}
-
-fn backdropAt(uv: vec2f) -> vec3f {
-  return textureSampleLevel(backdropTex, samp, clamp(uv, vec2f(0.0), vec2f(1.0)), 0.0).rgb;
-}
-
-const GRADIENT_SPAN = 2.5;
-
-fn gradientAt(uv: vec2f) -> vec4f {
-  let step = shade.fieldTexel * GRADIENT_SPAN;
-  let px = step * shade.viewport;
-  let r = fieldAt(uv + vec2f(step.x, 0.0));
-  let l = fieldAt(uv - vec2f(step.x, 0.0));
-  let d = fieldAt(uv + vec2f(0.0, step.y));
-  let u = fieldAt(uv - vec2f(0.0, step.y));
-  let gx = (r.rg - l.rg) / (2.0 * px.x);
-  let gy = (d.rg - u.rg) / (2.0 * px.y);
-  return vec4f(gx.x, gy.x, gx.y, gy.y);
-}
-
-struct Rim {
-  depth: f32,
-  normal: vec2f,
-  strength: f32,
-}
-
-fn rimAt(d: f32, grad: vec2f) -> Rim {
-  let len = length(grad);
-  let n = select(vec2f(0.0, -1.0), grad / len, len > 1e-4);
-  return Rim(-d, n, smoothstep(0.0, 0.7, len));
-}
-
-fn deep(d: f32) -> bool {
-  return -d > shade.lens + 2.0;
-}
-
-fn rimBand(s: f32, width: f32) -> f32 {
-  return clamp(pow(max(1.2 - s / width, 0.0), 5.0), 0.0, 1.0);
-}
-
-fn shadowAt(uv: vec2f) -> f32 {
-  let d = fieldAt(uv - SHADOW_OFFSET / shade.viewport).r;
-  let inside = smoothstep(-SHADOW_INNER, 0.0, d);
-  return select(inside, exp(-d / SHADOW_FALLOFF), d > 0.0) * SHADOW;
-}
-
-fn gridFade() -> f32 {
-  return mix(1.0, 0.62, shade.gridDim);
-}
-
-fn pointerGain(n: vec2f, p: vec2f, energy: f32) -> f32 {
-  let toLight = shade.light.xy - p;
-  let facing = pow(max(dot(n, toLight / max(length(toLight), 1.0)), 0.0), 4.0);
-  return (1.0 + 0.3 * facing) * (1.0 + 0.25 * energy);
-}
-
-fn sheenAt(uv: vec2f) -> vec3f {
-  let aspect = shade.viewport.x / max(shade.viewport.y, 1.0);
-  let d = length((uv - KEY_LIGHT) * vec2f(aspect, 1.0)) / SHEEN_REACH;
-  return SHEEN * (1.0 - smoothstep(0.0, 1.0, d));
-}
-
-fn clearGlass(floorColour: vec3f, hue: f32, energy: f32, uv: vec2f) -> vec3f {
-  let clear = mix(vec3f(0.975, 0.982, 1.0), vec3f(0.99, 0.975, 1.0), clamp(hue, 0.0, 1.0));
-  return floorColour * clear + GLASS_BODY + sheenAt(uv) + tint(hue) * (0.0012 + 0.006 * energy);
-}
-
-fn bezelReach(rim: Rim, energy: f32) -> vec2f {
-  let t = clamp(1.0 - rim.depth / max(shade.lens, 1.0), 0.0, 1.0);
-  return -rim.normal * shade.refraction * t * t * rim.strength * (1.0 + 0.3 * energy);
-}
-
-fn refractedFloor(uv: vec2f, reach: vec2f) -> vec3f {
-  let spread = shade.dispersion;
-  let r = backdropAt(uv + reach * (1.0 - spread) / shade.viewport).r;
-  let g = backdropAt(uv + reach / shade.viewport).g;
-  let b = backdropAt(uv + reach * (1.0 + spread) / shade.viewport).b;
-  return vec3f(r, g, b);
-}
-
-fn bezelLight(seen: vec3f, rim: Rim, gain: f32) -> vec3f {
-  let s = rim.depth;
-  let t = clamp(1.0 - s / max(shade.lens, 1.0), 0.0, 1.0);
-  let toward = dot(rim.normal, KEY);
-  let lit = max(toward, 0.0);
-  let away = max(-toward, 0.0);
-  var colour = seen * (1.0 - 0.15 * away * t * t * rim.strength);
-  colour += SOFT_LIGHT * pow(lit, SOFT_FOCUS) * pow(t, 2.5) * rim.strength * gain;
-  colour += ENVIRONMENT * rimBand(s, FRESNEL_WIDTH) * rim.strength;
-  let w = max(0.55, 1.0 / shade.dpr);
-  let u = max(s - 0.6, 0.0) / w;
-  let line = exp(-u * u) * rim.strength;
-  let along = 0.05 + 0.95 * pow(lit, 3.0) + 0.24 * pow(away, 4.0);
-  return colour + LINE * line * along * gain;
-}
-
-fn behindPanel(floorColour: vec3f, gridColour: vec3f) -> vec3f {
-  return mix(floorColour * gridFade(), gridColour, GRID_THROUGH) * PANEL_SMOKE;
-}
-
-fn coverage(d: f32) -> f32 {
-  return clamp(0.5 - d * shade.dpr, 0.0, 1.0);
-}
-
-fn gridShade(uv: vec2f, centre: vec4f) -> vec3f {
-  let d = centre.r;
-  let fade = gridFade();
-  if (deep(d)) {
-    return clearGlass(backdropAt(uv) * (1.0 - shadowAt(uv)), centre.b, centre.a, uv) * fade;
-  }
-  let hairline = 0.1 * exp(-max(d, 0.0) / 0.7);
-  let outside = backdropAt(uv) * (1.0 - shadowAt(uv)) * (1.0 - hairline);
-  if (d > 2.0) {
-    return outside * fade;
-  }
-  let p = uv * shade.viewport;
-  let rim = rimAt(d, gradientAt(uv).xy);
-  let gain = pointerGain(rim.normal, p, centre.a);
-  let cov = coverage(d);
-  var color = outside;
-  if (cov > 0.0) {
-    let reach = bezelReach(rim, centre.a);
-    let floorColour = refractedFloor(uv, reach) * (1.0 - shadowAt(uv + reach / shade.viewport));
-    color = mix(color, bezelLight(clearGlass(floorColour, centre.b, centre.a, uv), rim, gain), cov);
-  }
-  return color * fade;
-}
-
-@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
-  let p = uv * shade.viewport;
-  let here = fieldAt(uv);
-  let grid = gridShade(uv, here);
-  var color = grid;
-
-  let dp = here.g;
-  let lift = shade.panelLift;
-  if (lift <= 0.0) {
-    return vec4f(max(color, vec3f(0.0)), 1.0);
-  }
-  let panelShadow = fieldAt(uv - vec2f(6.0, 24.0) / shade.viewport).g;
-  let panelFall = select(smoothstep(-24.0, 0.0, panelShadow), exp(-panelShadow / 36.0), panelShadow > 0.0);
-  color *= 1.0 - panelFall * 0.2 * lift;
-  if (deep(dp)) {
-    let seen = clearGlass(behindPanel(backdropAt(uv), grid), shade.panelHue, shade.panelEnergy, uv);
-    color = mix(color, seen, lift);
-  } else if (dp < 2.0) {
-    let rim = rimAt(dp, gradientAt(uv).zw);
-    let cov = coverage(dp) * lift;
-    if (cov > 0.0) {
-      let gain = pointerGain(rim.normal, p, shade.panelEnergy);
-      let reach = bezelReach(rim, shade.panelEnergy);
-      let at = uv + reach / shade.viewport;
-      let behind = behindPanel(refractedFloor(uv, reach), gridShade(at, fieldAt(at)));
-      let seen = clearGlass(behind, shade.panelHue, shade.panelEnergy, uv);
-      color = mix(color, bezelLight(seen, rim, gain), cov);
-    }
-  }
-  return vec4f(max(color, vec3f(0.0)), 1.0);
-}
-`,
-bright: `struct VsOut { @builtin(position) position: vec4f, @location(0) uv: vec2f }
-@vertex fn vs_main(@builtin(vertex_index) i: u32) -> VsOut {
-  let xy = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
-  return VsOut(vec4f(xy.x * 2.0 - 1.0, 1.0 - xy.y * 2.0, 0.0, 1.0), xy);
-}
-
-fn luminance(value: vec3f) -> f32 {
-  return dot(value, vec3f(0.2126, 0.7152, 0.0722));
-}
-
-struct Bright {
-  texelSize: vec2f,
-  threshold: f32,
-  smoothing: f32,
-}
-
-@group(0) @binding(0) var src: texture_2d<f32>;
 @group(0) @binding(1) var samp: sampler;
-@group(0) @binding(2) var<uniform> bright: Bright;
-
-fn lit(uv: vec2f) -> vec3f {
-  let color = textureSampleLevel(src, samp, uv, 0.0).rgb;
-  return color * smoothstep(bright.threshold, bright.threshold + bright.smoothing, luminance(color));
-}
+@group(0) @binding(2) var<uniform> shade: Shade;
 
 @fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
-  let t = bright.texelSize;
-  let sum = lit(uv + vec2f(-t.x, -t.y)) + lit(uv + vec2f(t.x, -t.y)) + lit(uv + vec2f(-t.x, t.y)) + lit(uv + t);
-  return vec4f(sum * 0.25, 1.0);
-}
-`,
-blur: `struct VsOut { @builtin(position) position: vec4f, @location(0) uv: vec2f }
-@vertex fn vs_main(@builtin(vertex_index) i: u32) -> VsOut {
-  let xy = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
-  return VsOut(vec4f(xy.x * 2.0 - 1.0, 1.0 - xy.y * 2.0, 0.0, 1.0), xy);
-}
-
-struct Blur {
-  texelSize: vec2f,
-  direction: vec2f,
-  radius: f32,
-}
-
-@group(0) @binding(0) var src: texture_2d<f32>;
-@group(0) @binding(1) var samp: sampler;
-@group(0) @binding(2) var<uniform> blur: Blur;
-
-@fragment fn fs_main(@location(0) uv: vec2f) -> @location(0) vec4f {
-  let weights = array<f32, 5>(0.227027, 0.1945946, 0.1216216, 0.054054, 0.016216);
-  let stride = blur.texelSize * blur.direction * blur.radius;
-  var result = textureSampleLevel(src, samp, uv, 0.0).rgb * weights[0];
-  for (var i = 1; i < 5; i++) {
-    let offset = stride * f32(i);
-    result += textureSampleLevel(src, samp, uv + offset, 0.0).rgb * weights[i];
-    result += textureSampleLevel(src, samp, uv - offset, 0.0).rgb * weights[i];
-  }
-  return vec4f(result, 1.0);
-}
-`,
-composite: `struct VsOut { @builtin(position) position: vec4f, @location(0) uv: vec2f }
-@vertex fn vs_main(@builtin(vertex_index) i: u32) -> VsOut {
-  let xy = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
-  return VsOut(vec4f(xy.x * 2.0 - 1.0, 1.0 - xy.y * 2.0, 0.0, 1.0), xy);
-}
-
-fn linearToSrgb(value: f32) -> f32 {
-  if (value <= 0.0031308) {
-    return value * 12.92;
-  }
-  return 1.055 * pow(value, 1.0 / 2.4) - 0.055;
-}
-fn linearToSrgb3(value: vec3f) -> vec3f {
-  return vec3f(linearToSrgb(value.r), linearToSrgb(value.g), linearToSrgb(value.b));
-}
-fn tonemapAces(value: vec3f) -> vec3f {
-  let a = 2.51;
-  let b = 0.03;
-  let c = 2.43;
-  let d = 0.59;
-  let e = 0.14;
-  return clamp((value * (a * value + b)) / (value * (c * value + d) + e), vec3f(0.0), vec3f(1.0));
-}
-fn pcg2d(value: vec2u) -> vec2u {
-  // 2D multi-output variant cross-mixes with the LCG multiplier instead of pcg3d's y*z pattern.
-  var hashed = value * 1664525u + 1013904223u;
-  hashed.x = hashed.x + hashed.y * 1664525u;
-  hashed.y = hashed.y + hashed.x * 1664525u;
-  hashed = hashed ^ (hashed >> vec2u(16u));
-  hashed.x = hashed.x + hashed.y * 1664525u;
-  hashed.y = hashed.y + hashed.x * 1664525u;
-  hashed = hashed ^ (hashed >> vec2u(16u));
-  return hashed;
-}
-
-struct Composite {
-  aspect: f32,
-  bloom: f32,
-  exposure: f32,
-  vignette: f32,
-}
-
-@group(0) @binding(0) var scene: texture_2d<f32>;
-@group(0) @binding(1) var bloomTex: texture_2d<f32>;
-@group(0) @binding(2) var samp: sampler;
-@group(0) @binding(3) var<uniform> composite: Composite;
-
-@fragment fn fs_main(@location(0) uv: vec2f, @builtin(position) position: vec4f) -> @location(0) vec4f {
-  let base = textureSampleLevel(scene, samp, uv, 0.0).rgb;
-  let glow = textureSampleLevel(bloomTex, samp, uv, 0.0).rgb;
-  let hdr = (base + glow * composite.bloom) * composite.exposure;
-  var color = linearToSrgb3(tonemapAces(hdr));
-
-  var q = uv - 0.5;
-  q.x *= composite.aspect;
-  let radius = length(q) / length(vec2f(0.5 * composite.aspect, 0.5));
-  color *= 1.0 - composite.vignette * smoothstep(0.45, 1.05, radius);
-
-  let noise = pcg2d(vec2u(position.xy));
-  let dither = (f32(noise.x & 0xffffu) + f32(noise.y & 0xffffu)) / 65535.0 - 1.0;
-  color += dither / 255.0;
-  return vec4f(color, 1.0);
+  // r = distance to the liquid (CSS px, negative inside), a = its energy.
+  let here = textureSampleLevel(fieldTex, samp, uv, 0.0);
+  let d = here.r;
+  let energy = clamp(here.a, 0.0, 1.0);
+  let cov = clamp(0.5 - d * shade.dpr, 0.0, 1.0);
+  // A soft accent rim just inside the edge, stronger while the card moves.
+  let rim = pow(clamp(1.0 + d / 18.0, 0.0, 1.0), 2.0);
+  var colour = mix(shade.card.rgb, shade.accent.rgb, rim * (0.06 + 0.2 * energy));
+  let line = 1.0 - clamp(0.5 - (d + 1.25) * shade.dpr, 0.0, 1.0);
+  colour = mix(colour, mix(shade.border.rgb, shade.accent.rgb, energy), line);
+  let shadow = exp(-max(d, 0.0) / 7.0) * (0.05 + 0.1 * energy) * (1.0 - cov);
+  let ink = mix(vec3f(0.08, 0.1, 0.15), shade.accent.rgb, energy);
+  return vec4f(colour * cov + ink * shadow, cov + shadow);
 }
 `
 };
@@ -679,9 +319,8 @@ const MELT_OMEGA = 2 * Math.PI * 5;
 const MELT_DAMPING = 0.55;
 
 
-// Resting edges stay exact rounded rects, like system glass; only motion
-// (strain, melt) deforms them.
-const WOBBLE = 0;
+// Edges breathe slowly at rest, so the cards read as liquid.
+const WOBBLE = 2.5;
 const PANEL_WOBBLE = 0;
 // Under reduced motion the surface still breathes, five times slower.
 const CALM_FLOW = 0.2;
@@ -898,6 +537,9 @@ function createDynamics(options                 ) {
     // A dragged card stays in the grid field with a wide merge radius, so it
     // fuses with each card it crosses and pinches off as it leaves.
     if (isHeld(blob)) k = Math.max(k, K_DRAG * smoothstep(HOLD_START, 40, Math.hypot(blob.offsetX, blob.offsetY)));
+
+    // The card under the pointer reaches out and joins its neighbours.
+    k = Math.max(k, 36 * blob.hover);
 
     if (blob.enter !== Infinity) {
       emitEntering(blob, corner, k, energy, dt);
@@ -1130,8 +772,6 @@ function wobbleCode(seed        , amplitude        )         {
 
 
   var FORMAT = "rgba16float";
-  var LIGHT_HEIGHT = 380;
-  var LOOK = { refraction: 8, dispersion: 0.02, lens: 20, bloom: 0.06, exposure: 1 };
 
   start().catch(function (error) {
     wrap.classList.remove("is-liquid");
@@ -1147,7 +787,7 @@ function wobbleCode(seed        , amplitude        )         {
     canvas.className = "skills-liquid-canvas";
     var context = canvas.getContext("webgpu");
     var screenFormat = navigator.gpu.getPreferredCanvasFormat();
-    context.configure({ device: device, format: screenFormat, alphaMode: "opaque" });
+    context.configure({ device: device, format: screenFormat, alphaMode: "premultiplied" });
 
     var pipelines = {};
     await Promise.all(Object.keys(SHADERS).map(async function (name) {
@@ -1156,7 +796,7 @@ function wobbleCode(seed        , amplitude        )         {
         label: name,
         layout: "auto",
         vertex: { module: module, entryPoint: "vs_main" },
-        fragment: { module: module, entryPoint: "fs_main", targets: [{ format: name === "composite" ? screenFormat : FORMAT }] }
+        fragment: { module: module, entryPoint: "fs_main", targets: [{ format: name === "shade" ? screenFormat : FORMAT }] }
       });
     }));
 
@@ -1171,13 +811,23 @@ function wobbleCode(seed        , amplitude        )         {
       };
     }
     // Sizes and field order follow each WGSL struct's std140-style layout.
-    var u = {
-      backdrop: uniform(32), field: uniform(16 + MAX_PRIMS * PRIM_FLOATS * 4), shade: uniform(64),
-      bright: uniform(16), blurX: uniform(32), blurY: uniform(32), composite: uniform(16)
-    };
+    var u = { field: uniform(16 + MAX_PRIMS * PRIM_FLOATS * 4), shade: uniform(64) };
+    function rgba(css) {
+      var n = css.match(/[\d.]+/g).map(Number);
+      return [n[0] / 255, n[1] / 255, n[2] / 255, 1];
+    }
+    var probe = document.createElement("i");
+    probe.style.color = "var(--accent)";
+    cards[0].appendChild(probe);
+    var accent = rgba(getComputedStyle(probe).color);
+    probe.remove();
+    var style = getComputedStyle(cards[0]);
+    u.shade.f.set(rgba(style.backgroundColor), 4);
+    u.shade.f.set(rgba(style.borderTopColor), 8);
+    u.shade.f.set(accent, 12);
 
     var size = null;
-    var tex = {};
+    var tex = null;
     var binds = {};
 
     function bind(pipeline, entries) {
@@ -1197,46 +847,23 @@ function wobbleCode(seed        , amplitude        )         {
       size = { w: w, h: h, dpr: dpr, css: css };
       canvas.width = w;
       canvas.height = h;
-      Object.keys(tex).forEach(function (k) { tex[k].destroy(); });
-      function target(width, height) {
-        return device.createTexture({
-          size: [Math.max(1, width), Math.max(1, height)],
-          format: FORMAT,
-          usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
-        });
-      }
-      var qw = Math.round(w / 4), qh = Math.round(h / 4);
-      tex = {
-        backdrop: target(w, h), field: target(css[0], css[1]), scene: target(w, h),
-        bloomA: target(qw, qh), bloomB: target(qw, qh)
-      };
-      var view = {};
-      Object.keys(tex).forEach(function (k) { view[k] = tex[k].createView(); });
-      function buf(x) { return { buffer: x.buffer }; }
+      if (tex) tex.destroy();
+      tex = device.createTexture({
+        size: css,
+        format: FORMAT,
+        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING
+      });
+      var view = tex.createView();
       binds = {
-        backdrop: bind(pipelines.backdrop, [buf(u.backdrop)]),
-        field: bind(pipelines.field, [buf(u.field)]),
-        shade: bind(pipelines.shade, [view.field, view.backdrop, sampler, buf(u.shade)]),
-        bright: bind(pipelines.bright, [view.scene, sampler, buf(u.bright)]),
-        blurX: bind(pipelines.blur, [view.bloomA, sampler, buf(u.blurX)]),
-        blurY: bind(pipelines.blur, [view.bloomB, sampler, buf(u.blurY)]),
-        composite: bind(pipelines.composite, [view.scene, view.bloomA, sampler, buf(u.composite)])
+        view: view,
+        field: bind(pipelines.field, [{ buffer: u.field.buffer }]),
+        shade: bind(pipelines.shade, [view, sampler, { buffer: u.shade.buffer }])
       };
-      binds.views = view;
-      var texel = [1 / Math.max(1, qw), 1 / Math.max(1, qh)];
-      u.bright.f.set([1 / w, 1 / h, 1.0, 0.5]);
-      u.bright.write();
-      u.blurX.f.set([texel[0], texel[1], 1, 0, 0.6]);
-      u.blurX.write();
-      u.blurY.f.set([texel[0], texel[1], 0, 1, 0.6]);
-      u.blurY.write();
-      u.composite.f.set([w / h, LOOK.bloom, LOOK.exposure, 0.16]);
-      u.composite.write();
     }
 
     function pass(encoder, view, pipeline, group) {
       var p = encoder.beginRenderPass({
-        colorAttachments: [{ view: view, loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 1] }]
+        colorAttachments: [{ view: view, loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 0] }]
       });
       p.setPipeline(pipeline);
       p.setBindGroup(0, group);
@@ -1245,9 +872,6 @@ function wobbleCode(seed        , amplitude        )         {
     }
 
     var dynamics = createDynamics({ smoothness: 1, reducedMotion: false });
-    var pointer = null;
-    var light = null;
-    var time = 0;
     var last = 0;
     var width = 0;
     var frameId = 0;
@@ -1273,7 +897,6 @@ function wobbleCode(seed        , amplitude        )         {
       if (stopped || !onScreen) return;
       var dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
       last = now;
-      time += dt;
       var rect = canvas.getBoundingClientRect();
       if (rect.width >= 1 && rect.height >= 1) {
         resize(rect);
@@ -1282,41 +905,18 @@ function wobbleCode(seed        , amplitude        )         {
         var teleport = rect.width !== width;
         width = rect.width;
 
-        var orbit = time * 0.22;
-        var idle = !pointer || now - pointer.at > 4000;
-        var tx = idle ? rect.width * (0.5 + 0.34 * Math.cos(orbit)) : pointer.x;
-        var ty = idle ? rect.height * (0.24 + 0.12 * Math.sin(orbit * 1.7)) : pointer.y;
-        if (!light) light = [tx, ty];
-        var follow = 1 - Math.exp(-dt / (idle ? 0.6 : 0.09));
-        light[0] += (tx - light[0]) * follow;
-        light[1] += (ty - light[1]) * follow;
-
         var liquid = dynamics.update(sample(rect), dt, [rect.width, rect.height], teleport);
-        var lens = Math.max(4, Math.min(LOOK.lens, liquid.minCorner - 1));
-
-        u.backdrop.f.set([css[0], css[1], liquid.flow, 0, size.dpr]);
-        u.backdrop.write();
         u.field.f.set([css[0], css[1]]);
         u.field.u[2] = liquid.count;
         u.field.f[3] = liquid.flow;
         u.field.f.set(liquid.data, 4);
         u.field.write();
-        u.shade.f.set([
-          css[0], css[1], 1 / css[0], 1 / css[1], light[0], light[1], LIGHT_HEIGHT, size.dpr,
-          (LOOK.refraction * lens) / LOOK.lens, LOOK.dispersion, lens, 0,
-          liquid.panelHue, liquid.panelEnergy, liquid.panelLift
-        ]);
+        u.shade.f.set([css[0], css[1], size.dpr]);
         u.shade.write();
 
         var encoder = device.createCommandEncoder();
-        var v = binds.views;
-        pass(encoder, v.backdrop, pipelines.backdrop, binds.backdrop);
-        pass(encoder, v.field, pipelines.field, binds.field);
-        pass(encoder, v.scene, pipelines.shade, binds.shade);
-        pass(encoder, v.bloomA, pipelines.bright, binds.bright);
-        pass(encoder, v.bloomB, pipelines.blur, binds.blurX);
-        pass(encoder, v.bloomA, pipelines.blur, binds.blurY);
-        pass(encoder, context.getCurrentTexture().createView(), pipelines.composite, binds.composite);
+        pass(encoder, binds.view, pipelines.field, binds.field);
+        pass(encoder, context.getCurrentTexture().createView(), pipelines.shade, binds.shade);
         device.queue.submit([encoder.finish()]);
       }
       schedule();
@@ -1325,12 +925,6 @@ function wobbleCode(seed        , amplitude        )         {
     function schedule() {
       if (!frameId && !stopped && onScreen) frameId = requestAnimationFrame(render);
     }
-
-    function onPointerMove(e) {
-      var r = canvas.getBoundingClientRect();
-      pointer = { x: e.clientX - r.left, y: e.clientY - r.top, at: performance.now() };
-    }
-    function onPointerLeave() { pointer = null; }
 
     // Search filtering reflows the grid at once. Replay each card's move from
     // where it was (FLIP), so the glass has motion to follow.
@@ -1362,8 +956,6 @@ function wobbleCode(seed        , amplitude        )         {
       stopped = true;
       cancelAnimationFrame(frameId);
       observer.disconnect();
-      wrap.removeEventListener("pointermove", onPointerMove);
-      wrap.removeEventListener("pointerleave", onPointerLeave);
       if (input) {
         input.removeEventListener("input", rememberPlaces, true);
         input.removeEventListener("input", replayMoves);
@@ -1377,8 +969,6 @@ function wobbleCode(seed        , amplitude        )         {
     device.lost.then(dispose);
     calm.addEventListener("change", dispose);
     window.addEventListener("pagehide", function (e) { if (!e.persisted) dispose(); });
-    wrap.addEventListener("pointermove", onPointerMove);
-    wrap.addEventListener("pointerleave", onPointerLeave);
     if (input) {
       // Capture runs before skills-search.js filters, the plain listener after it.
       input.addEventListener("input", rememberPlaces, true);
