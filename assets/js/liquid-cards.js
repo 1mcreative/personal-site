@@ -538,8 +538,6 @@ function createDynamics(options                 ) {
     // fuses with each card it crosses and pinches off as it leaves.
     if (isHeld(blob)) k = Math.max(k, K_DRAG * smoothstep(HOLD_START, 40, Math.hypot(blob.offsetX, blob.offsetY)));
 
-    // The card under the pointer reaches out and joins its neighbours.
-    k = Math.max(k, 36 * blob.hover);
 
     if (blob.enter !== Infinity) {
       emitEntering(blob, corner, k, energy, dt);
