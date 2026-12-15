@@ -6,6 +6,10 @@ import { blobatar } from "../third-party/blobatar/blob.js";
 
 var NAME = "Kiddo"; // the guide's name, used in its greeting
 var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// On a page with story chapters (/life/), story.js turns Kiddo into a comet while one is
+// on screen; tour() pauses its own habits until it turns back.
+var story = !!document.querySelector("[data-chapter]");
+var touring = false;
 var NS = "http://www.w3.org/2000/svg";
 var path = location.pathname.replace(/index\.html$/, "");
 var $ = function (tag, cls, parent) {
@@ -168,7 +172,7 @@ var idleT;
 function wake() {
   clearTimeout(idleT);
   if (mood === "sleepy") { flash("surprised", 700); hop(); }
-  idleT = setTimeout(function () { if (!panel.classList.contains("is-open")) { setMood("sleepy"); panel.hidden = true; } }, 70000);
+  if (!touring) idleT = setTimeout(function () { if (!panel.classList.contains("is-open")) { setMood("sleepy"); panel.hidden = true; } }, 70000);
 }
 wake();
 function rand(a, b) { return a + Math.random() * (b - a); }
@@ -304,7 +308,7 @@ function freeze() {
   walkTo(Math.max(0, r.left - baseLeft()), Math.min(0, r.top - baseTop()), 0);
 }
 function idle() {
-  return !(reduce || document.hidden || walking || panel.classList.contains("is-open") || !panel.hidden || wrap.matches(":hover, :focus-within") || document.querySelector("[data-slice-blade-modal]:not([hidden])"));
+  return !(reduce || touring || document.hidden || walking || panel.classList.contains("is-open") || !panel.hidden || wrap.matches(":hover, :focus-within") || document.querySelector("[data-slice-blade-modal]:not([hidden])"));
 }
 function roam() {
   if (!idle() || mood === "sleepy") return;
@@ -328,12 +332,12 @@ addEventListener("resize", recheck);
 function store(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) {} }
 btn.addEventListener("click", function () { store("kiddo-clicked", "1"); });
 setTimeout(function () {
-  if (store("kiddo-greeted")) return;
+  if (touring || store("kiddo-greeted")) return;
   store("kiddo-greeted", "1");
   quip("Hi, I'm " + NAME + ", Bhavesh's site guide. Click me and I'll show you around.", "excited", 5000, true); hop();
 }, 3500);
 setTimeout(function () {
-  if (store("kiddo-clicked")) return;
+  if (touring || store("kiddo-clicked")) return;
   quip(choose(["Psst. Click me, I'm friendlier than I look.", "Still here. Click me if you want a tour.", "I know where everything is. Just click me."]), "wink", 3000, true);
 }, 40000);
 
@@ -375,3 +379,17 @@ function newsSeen() {
 }
 document.addEventListener("kiddo:news", news);
 news();
+
+function tour(on) {
+  if (on === touring) return;
+  touring = on;
+  if (!on) return wake();
+  clearTimeout(idleT); freeze();
+  if (!panel.classList.contains("is-open")) { clearTimeout(hideT); clearInterval(typing); panel.hidden = true; }
+  setMood("happy");
+}
+if (story) import("./story.js").then(function (m) {
+  m.default({ wrap: wrap, btn: btn, walkTo: walkTo, baseLeft: baseLeft, baseTop: baseTop, tour: tour,
+    isOpen: function () { return panel.classList.contains("is-open"); },
+    close: function () { setOpen(false); } });
+});

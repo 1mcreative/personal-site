@@ -28,13 +28,14 @@ token is saved in GitHub.
 Each run gets image links that last about 4 days (the first run's expire on
 Dec 15 from 02:59 UTC), and the scheduled runs replace them long before then. If the
 runs stop, the posts disappear about 4 days after the last good one and the
-plain profile links show instead; see "When it breaks".
+page keeps only each account's profile link; see "When it breaks".
 
 ## How it works
 
 1. A GitHub Action runs `scripts/fetch-instagram.js` twice a day.
 2. The script uses each token (stored as a GitHub secret) to ask Meta for that
-   account's 12 latest posts, merges them newest first, and saves them as
+   account's public profile (name, picture, post and follower counts) and
+   12 latest posts, merges the posts newest first, and saves it all as
    `assets/data/instagram-feed.json` in the job's own copy of the repo.
 3. The Action publishes that one file to the `instagram-feed-data` branch,
    replacing the previous run's. It never touches `main`, so there's no commit
@@ -59,10 +60,10 @@ pay for.
 | `.github/workflows/instagram-feed.yml` | Runs the script twice a day and publishes the result to `instagram-feed-data`. |
 | `instagram-feed-data` branch | The live data: one file, `instagram-feed.json`, in one commit that each run replaces. |
 | `assets/data/instagram-feed.json` | The fallback copy bundled with the site (the Dec 10 hand-run fetch). It holds image links, captions, post types and dates, never a token. |
-| `assets/js/instagram-feed.js` | Reads the data branch (or the fallback), then draws one profile card per account and up to 10 posts, shared between the accounts. |
-| `life/index.md` | The `#instagram` section: loading placeholder, grid, error line and plain profile links. |
+| `assets/js/instagram-feed.js` | Reads the data branch (or the fallback), then fills one row per account: its profile line, then its newest 10 posts. |
+| `life/index.md` | The `#instagram` section: one chapter per account with an empty card carousel, loading placeholder, error line and the no-JavaScript profile links. |
 | `_layouts/personal.html` | Loads `instagram-feed.js`. |
-| `assets/css/personal.css` | The `.ig-feed-*` and `.ig-profile-card` styles. |
+| `assets/css/personal.css` | The `.ig-feed-*` and `.profile-line` styles (YouTube rows use `.profile-line` too). |
 
 ### Why this approach
 
@@ -325,7 +326,7 @@ PATH="/opt/homebrew/opt/ruby/bin:/opt/homebrew/lib/ruby/gems/4.0.0/bin:$PATH" bu
 ```
 
 Open http://localhost:4000/life/ and scroll to Instagram. You should see the
-`@1mcreative` profile card, then up to 10 posts, each with its first caption
+`@1mcreative` profile line, then up to 10 posts, each with its first caption
 line and date, and a small icon on videos and multi-photo posts. Stop the
 server with Ctrl+C.
 
@@ -494,7 +495,7 @@ For each one:
    ```
 
 5. Run the workflow once (Part 6). The account's posts join the row and its
-   profile card appears by itself.
+   profile line appears by itself.
 
 What happened on Dec 11: the first tokens saved for both accounts read
 `@1mcreative`, because they were made while the browser was logged in to
@@ -505,15 +506,13 @@ right accounts, and the 14:31 UTC run fetched 12 posts from each. Since then
 the script also warns and fails the run when a secret's token can't read the
 account it's named for, so this can't pass quietly again.
 
-The row stays at 10 posts and the accounts share it: each account's newest
-post, then each one's second newest, and so on (4, 3 and 3 with three
-accounts), shown newest first. An account with fewer posts leaves its places
-to the others. Without this, one busy account would push a quieter one, and
-its profile card, off the row.
+Each account has its own row on the page, so a busy account can't push a
+quieter one out.
 
 A fourth account needs a small code change first: one more entry in `TOKENS`
-in `scripts/fetch-instagram.js` (secret name and the account it should read)
-and one more line in the `env:` block of `.github/workflows/instagram-feed.yml`. A secret name can't contain a
+in `scripts/fetch-instagram.js` (secret name and the account it should read),
+one more line in the `env:` block of `.github/workflows/instagram-feed.yml`,
+and one more row and plain link in `life/index.md`. A secret name can't contain a
 dot, which is why `lord.unbothered` became `IG_TOKEN_LORD_UNBOTHERED`. Changing
 the workflow needs the `workflow` permission (Part 6).
 
@@ -521,20 +520,24 @@ the workflow needs the `workflow` permission (Part 6).
 
 `assets/js/instagram-feed.js` loads the feed from the `instagram-feed-data`
 branch, falling back to the bundled `/assets/data/instagram-feed.json` (both
-with `cache: "no-cache"`, so a returning visitor gets the new file), and builds
-the row:
+with `cache: "no-cache"`, so a returning visitor gets the new file), and fills
+the rows in `life/index.md` (one `.ig-feed-grid` per account, matched by
+`data-account`):
 
-- One profile card per account, in the order the accounts first appear, linking
-  to the Instagram profile.
-- Then up to 10 posts, shared between the accounts (end of Part 7). The script
-  keeps every post it fetched, up to 12 per account, so there's enough to
-  share. Each post shows its image, its first caption line (trailing
-  hashtags dropped, em dashes turned into commas per the site's copy rule), a
-  short date, and a corner icon for videos and multi-photo posts.
-- A post whose image fails to load is removed. If none are left, the row hides
-  and the page shows "Couldn't load the latest posts right now." with the plain
-  profile links. The same happens if neither copy of the file loads.
-- The plain links (`#ig-feed-links` in `life/index.md`) also show when
+- Each account is one chapter in the page's storyboard. Above its row is a profile
+  line linking to the Instagram profile: picture, name (any text after a `|`
+  is left out), then the handle, posts and followers. Without that data (Meta
+  refused the profile, or an older file) it shows the handle and the Instagram
+  icon. An account with no posts keeps its chapter and its profile link.
+- Then its newest 10 posts (the script fetches up to 12). Each post shows its
+  image, its first caption line (trailing hashtags dropped, em dashes turned
+  into commas per the site's copy rule), a short date, and a corner icon for
+  videos and multi-photo posts.
+- A post whose image fails to load is removed. A row with no posts stays
+  hidden; its profile line stays. If no row has any, the page says "Couldn't
+  load the latest posts right now." The same happens if neither copy of the
+  file loads.
+- The plain links (`#ig-feed-links` in `life/index.md`) show only when
   JavaScript is off.
 - Meta's dates end in `+0000`, which Safari can't parse, so the script rewrites
   that to `+00:00` first.
@@ -544,6 +547,15 @@ The JSON looks like this (one post shown):
 ```json
 {
   "generatedAt": "2026-12-10T05:15:17.940Z",
+  "profiles": [
+    {
+      "account": "1mcreative",
+      "name": "…",
+      "followers": 100,
+      "posts": 20,
+      "pictureUrl": "https://scontent….cdninstagram.com/…&oe=…"
+    }
+  ],
   "posts": [
     {
       "id": "1790…",
@@ -569,7 +581,7 @@ its thumbnail, because Meta's `media_url` for a video is the video file.
 2. Do Parts 1 to 6 for that repo. The Redirect URL in 2.5 can be that site's
    homepage.
 3. For the page, copy `instagram-feed.js` (change the repo in `DATA_URLS`), the
-   `#instagram` markup and the `.ig-feed-*` / `.ig-profile-card` CSS, or write
+   `#instagram` markup and the `.ig-feed-*` / `.profile-line` CSS, or write
    your own reader for the JSON above. The repo has to be public, or
    raw.githubusercontent.com won't serve the data branch to visitors.
 4. If the site is built with Jekyll, add the guide to `exclude` in
@@ -600,6 +612,9 @@ its thumbnail, because Meta's `media_url` for a video is the video file.
   `holds the same token as` line means it's a copy of another secret). Make a
   new token while logged in as the right account (3.3), check it (Part 7,
   step 3) and update the secret. The other accounts' posts still went live.
+- **A profile line shows only the handle and the Instagram icon**: Meta refused
+  that account's profile (the run's log has a `could not read the profile`
+  warning) or the file is from before profiles were saved. Posts still publish.
 - **The publish step fails with a 403**: the workflow's
   `permissions: contents: write` was removed, or someone added a protection
   rule to `instagram-feed-data`.

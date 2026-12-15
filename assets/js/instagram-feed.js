@@ -13,13 +13,14 @@
     "https://raw.githubusercontent.com/1mcreative/personal-site/instagram-feed-data/instagram-feed.json",
     "/assets/data/instagram-feed.json"
   ];
-  var POST_COUNT = 10; // one Netflix-style "Top 10" row
+  var POST_COUNT = 10; // each account gets its own Netflix-style "Top 10" row
 
   var loadingEl = document.getElementById("ig-feed-loading");
-  var gridEl = document.getElementById("ig-feed-grid");
+  // One row per account, in life/index.md: a new account needs a new row there.
+  var gridEls = Array.prototype.slice.call(document.querySelectorAll(".ig-feed-grid[data-account]"));
   var errorEl = document.getElementById("ig-feed-error");
   var linksEl = document.getElementById("ig-feed-links");
-  if (!loadingEl || !gridEl || !errorEl) return;
+  if (!loadingEl || !gridEls.length || !errorEl) return;
 
   // Fixed markup, never feed data, so innerHTML is safe for these.
   var ICON_INSTAGRAM = '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.5" stroke="currentColor" stroke-width="1.8"/><circle cx="17.2" cy="6.8" r="1.15" fill="currentColor"/></svg>';
@@ -28,11 +29,23 @@
     CAROUSEL_ALBUM: { label: "Several photos", svg: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="7" width="13" height="13" rx="2.5" stroke="currentColor" stroke-width="2"/><path d="M8 4h10.5A2.5 2.5 0 0 1 21 6.5V17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' }
   };
 
+  // Each account's profile line stands in its row from the start (handle only), so a
+  // stop is never empty. The links block is only for visitors without JavaScript.
+  gridEls.forEach(function (grid) {
+    grid.profileLine = profileLine({ account: grid.getAttribute("data-account") });
+    var chapter = grid.closest("[data-chapter]");
+    var slot = chapter && chapter.querySelector("[data-profile]");
+    if (slot) slot.appendChild(grid.profileLine);
+    else grid.before(grid.profileLine);
+  });
+  if (linksEl) linksEl.hidden = true;
+  loadingEl.hidden = false;
+
   loadFeed(0)
     .then(function (data) {
       var posts = (data && data.posts) || [];
       if (!posts.length) throw new Error("Instagram feed data has no posts yet");
-      renderGrid(pickPosts(posts, POST_COUNT));
+      renderRows(posts, data.profiles || []);
     })
     .catch(function (err) {
       console.error("Instagram feed:", err);
@@ -56,59 +69,68 @@
       });
   }
 
-  // Accounts share the row: each one's newest post, then each one's second
-  // newest, and so on, so a busy account can't push a quieter one (and its
-  // profile card) off the row. The picks keep the file's newest-first order.
-  function pickPosts(posts, count) {
-    var queues = new Map(); // keeps insertion order: the most recently active account first
-    posts.forEach(function (post) {
-      if (!queues.has(post.account)) queues.set(post.account, []);
-      queues.get(post.account).push(post);
-    });
-    var picked = [];
-    for (var round = 0; picked.length < count && picked.length < posts.length; round++) {
-      queues.forEach(function (queue) {
-        if (queue[round] && picked.length < count) picked.push(queue[round]);
-      });
-    }
-    return posts.filter(function (post) { return picked.indexOf(post) !== -1; });
-  }
-
-  function renderGrid(posts) {
-    // One profile card per account, first in the row like the YouTube channel
-    // cards, backed by that account's newest post. It replaces the handle links.
-    var seen = {};
-    posts.forEach(function (post) {
-      if (post.account && !seen[post.account]) {
-        seen[post.account] = true;
-        gridEl.appendChild(profileCard(post));
+  // An account with no posts keeps its row hidden; its profile line stays.
+  function renderRows(posts, profiles) {
+    var filled = gridEls.filter(function (grid) {
+      var account = grid.getAttribute("data-account");
+      var profile = profiles.find(function (p) { return p.account === account; });
+      if (profile) {
+        var line = profileLine(profile);
+        grid.profileLine.replaceWith(line);
+        grid.profileLine = line;
       }
+      var own = posts.filter(function (post) { return post.account === account; }).slice(0, POST_COUNT);
+      own.forEach(function (post) { grid.appendChild(postCard(post, grid)); });
+      grid.hidden = !own.length;
+      return own.length;
     });
-    posts.forEach(function (post) { gridEl.appendChild(postCard(post)); });
-
+    if (!filled.length) return showError();
     loadingEl.hidden = true;
-    gridEl.hidden = false;
-    if (linksEl) linksEl.hidden = true;
   }
 
-  function profileCard(post) {
-    var card = el("a", "ig-profile-card video-channel-card");
-    card.href = "https://www.instagram.com/" + encodeURIComponent(post.account) + "/";
-    card.target = "_blank";
-    card.rel = "me noopener";
+  // The account's picture, name and counts when the feed has them
+  // (scripts/fetch-instagram.js), else its handle. Kiddo tells the story, so it says nothing
+  // itself. Text goes in with textContent. Same markup as _includes/profile-line.html.
+  function profileLine(profile) {
+    var link = el("a", "profile-line");
+    link.href = "https://www.instagram.com/" + encodeURIComponent(profile.account) + "/";
+    link.target = "_blank";
+    link.rel = "me noopener";
 
-    var inner = el("span", "video-channel-card-inner");
-    inner.style.setProperty("--channel-bg", 'url("' + String(post.imageUrl).replace(/["\\\n]/g, encodeURIComponent) + '")');
-    var icon = el("span", "video-channel-card-icon");
-    icon.innerHTML = ICON_INSTAGRAM;
-    inner.appendChild(icon);
-    inner.appendChild(el("span", "video-channel-card-name", "@" + post.account));
-    inner.appendChild(el("span", "video-channel-card-cta", "View profile ↗"));
-    card.appendChild(inner);
-    return card;
+    var avatar = el("span", "profile-line-avatar");
+    avatar.innerHTML = ICON_INSTAGRAM; // shows when there is no picture
+    if (profile.pictureUrl) {
+      var img = document.createElement("img");
+      img.alt = "";
+      img.loading = "lazy";
+      img.onerror = function () { img.remove(); }; // Instagram's image links expire
+      img.src = profile.pictureUrl;
+      avatar.appendChild(img);
+    }
+    link.appendChild(avatar);
+
+    // "Lord Unbothered | Cat Memes" is a name and a tagline; the name is enough here.
+    var name = plain(profile.name).split("|")[0].trim();
+    link.appendChild(el("span", "profile-line-name", name || "@" + profile.account));
+    var meta = [name ? "@" + profile.account : "", count(profile.posts, "post"), count(profile.followers, "follower")]
+      .filter(Boolean).join(" · ");
+    link.appendChild(el("span", "profile-line-meta", (meta || "View profile") + "\u00a0↗"));
+    return link;
   }
 
-  function postCard(post) {
+  // "1.2K followers". English, because Indian locales abbreviate a thousand as "T".
+  function count(n, noun) {
+    if (typeof n !== "number") return "";
+    var short = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(n);
+    return short + " " + noun + (n === 1 ? "" : "s");
+  }
+
+  // Em dashes become commas because the site never shows one (see CLAUDE.md).
+  function plain(text) {
+    return String(text || "").replace(/\s*—\s*/g, ", ");
+  }
+
+  function postCard(post, grid) {
     var item = el("a", "ig-feed-item");
     item.href = post.permalink;
     item.target = "_blank";
@@ -123,7 +145,9 @@
     // stops, drop the dead tile instead of showing a broken icon.
     img.onerror = function () {
       item.remove();
-      if (!gridEl.querySelector(".ig-feed-item")) showError();
+      if (grid.querySelector(".ig-feed-item")) return;
+      grid.hidden = true;
+      if (gridEls.every(function (row) { return row.hidden; })) showError();
     };
     item.appendChild(img);
 
@@ -143,12 +167,11 @@
     return item;
   }
 
-  // First caption line that isn't only hashtags, minus trailing hashtags. Em dashes
-  // become commas because the site never shows one (see CLAUDE.md).
+  // First caption line that isn't only hashtags, minus trailing hashtags.
   function captionLine(caption) {
     var lines = String(caption || "").split("\n");
     for (var i = 0; i < lines.length; i++) {
-      var line = lines[i].replace(/(\s*#[^\s#]+)+\s*$/, "").replace(/\s*—\s*/g, ", ").trim();
+      var line = plain(lines[i].replace(/(\s*#[^\s#]+)+\s*$/, "")).trim();
       if (line) return line;
     }
     return "";
@@ -172,8 +195,7 @@
 
   function showError() {
     loadingEl.hidden = true;
-    gridEl.hidden = true;
+    gridEls.forEach(function (grid) { grid.hidden = true; });
     errorEl.hidden = false;
-    if (linksEl) linksEl.hidden = false;
   }
 })();

@@ -27,6 +27,7 @@ const GRAPH = "https://graph.facebook.com/v27.0";
 const OUTPUT_PATH = path.join(__dirname, "..", "assets", "data", "instagram-feed.json");
 const MEDIA_FIELDS = "id,caption,media_type,media_url,thumbnail_url,permalink,timestamp";
 const MEDIA_LIMIT = 12;
+const PROFILE_FIELDS = "name,followers_count,media_count,profile_picture_url";
 
 async function graphGet(route, token) {
   const sep = route.includes("?") ? "&" : "?";
@@ -45,7 +46,22 @@ async function postsForToken(token, env) {
   if (!accounts.length) throw new Error("this token has no Instagram account assigned");
 
   const posts = [];
+  const profiles = [];
   for (const account of accounts) {
+    // The page's profile card. Optional: if Meta refuses it, the posts still publish.
+    try {
+      const p = await graphGet("/" + account.id + "?fields=" + PROFILE_FIELDS, token);
+      profiles.push({
+        account: account.username,
+        name: p.name || "",
+        followers: p.followers_count,
+        posts: p.media_count,
+        pictureUrl: p.profile_picture_url || ""
+      });
+    } catch (err) {
+      console.log("::warning::" + env + " could not read the profile of @" + account.username + ": " + err.message);
+    }
+
     const media = (await graphGet("/" + account.id + "/media?fields=" + MEDIA_FIELDS + "&limit=" + MEDIA_LIMIT, token)).data || [];
     console.log(env + " reads @" + account.username + ": fetched " + media.length + " media items");
     for (const item of media) {
@@ -62,11 +78,12 @@ async function postsForToken(token, env) {
       });
     }
   }
-  return { posts: posts, usernames: accounts.map(function (a) { return a.username; }) };
+  return { posts: posts, profiles: profiles, usernames: accounts.map(function (a) { return a.username; }) };
 }
 
 async function run() {
   const all = [];
+  const profiles = new Map(); // by account, so two tokens reading one account give one profile
   let configured = 0;
   let failed = 0;
   let wrongAccount = false;
@@ -84,6 +101,7 @@ async function run() {
     try {
       const result = await postsForToken(token, env);
       all.push(...result.posts);
+      result.profiles.forEach(function (p) { profiles.set(p.account, p); });
       // A working token for the wrong account is a silent failure (the run used to stay
       // green while an account was missing), so warn and fail the run to email the owner.
       if (!result.usernames.includes(TOKENS[env])) {
@@ -110,7 +128,7 @@ async function run() {
     .sort(function (a, b) { return new Date(b.timestamp) - new Date(a.timestamp); });
 
   fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
-  fs.writeFileSync(OUTPUT_PATH, JSON.stringify({ generatedAt: new Date().toISOString(), posts: posts }, null, 2) + "\n");
+  fs.writeFileSync(OUTPUT_PATH, JSON.stringify({ generatedAt: new Date().toISOString(), profiles: [...profiles.values()], posts: posts }, null, 2) + "\n");
   console.log("Wrote " + posts.length + " posts to " + OUTPUT_PATH);
 
   // A partial failure still publishes what worked, but fails the run so GitHub emails the owner.

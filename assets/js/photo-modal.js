@@ -68,6 +68,7 @@
   var EDGE_ZONE = 0.25;
 
   var lastFocused = null;
+  var openSlide = null;
   var currentIndex = -1;
   var sliding = false;
   var SLIDE_MS = 200;
@@ -191,6 +192,8 @@
     setInfoOpen(false, true);
 
     lastFocused = document.activeElement;
+    openSlide = event.currentTarget;
+    figureEl.style.visibility = "";
     modal.hidden = false;
     void modal.offsetWidth;
     modal.classList.add("is-open");
@@ -200,13 +203,19 @@
     if (close) close.focus();
   }
 
+  // On /life/ (story.js) the photo flies back into its tile instead of just fading.
   function close() {
+    if (openSlide && window.flyPicture && window.flyPicture(img.currentSrc, figureEl, openSlide)) {
+      figureEl.style.visibility = "hidden";
+    }
+    openSlide = null;
     modal.classList.remove("is-open");
     document.body.style.overflow = "";
     document.removeEventListener("keydown", onKeydown);
     setTimeout(function () {
       modal.hidden = true;
       img.src = "";
+      figureEl.style.visibility = "";
     }, 200);
     if (lastFocused && typeof lastFocused.focus === "function") lastFocused.focus();
   }

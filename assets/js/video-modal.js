@@ -17,6 +17,7 @@
   var externalLink = modal.querySelector("[data-video-modal-link]");
   var closers = modal.querySelectorAll("[data-video-close]");
   var lastFocused = null;
+  var openCard = null;
 
   function focusable() {
     return Array.prototype.slice.call(
@@ -46,13 +47,20 @@
     if (close) close.focus();
   }
 
+  // On /life/ (story.js) the video flies back into its card instead of just fading.
   function close() {
+    var thumb = openCard && openCard.querySelector(".video-thumb img");
+    if (thumb && window.flyPicture && window.flyPicture(thumb.currentSrc, frame, openCard)) {
+      figure.style.visibility = "hidden";
+    }
+    openCard = null;
     modal.classList.remove("is-open");
     document.body.style.overflow = "";
     document.removeEventListener("keydown", onKeydown);
     setTimeout(function () {
       modal.hidden = true;
       frame.innerHTML = "";
+      figure.style.visibility = "";
     }, 200);
     if (lastFocused && typeof lastFocused.focus === "function") lastFocused.focus();
   }
@@ -87,6 +95,8 @@
 
     card.addEventListener("click", function (event) {
       event.preventDefault();
+      openCard = card;
+      figure.style.visibility = "";
       open(videoId, isShort, card.href, titleEl2 ? titleEl2.textContent : "");
     });
   });
