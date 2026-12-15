@@ -11,6 +11,9 @@
 //      cutting it is YAGNI, not a simplification of logic we actually use.
 //   2. Framer's RenderTarget/static-export handling doesn't apply outside
 //      that tool; this always runs the live loop unless prefers-reduced-motion.
+//   3. The autoFall intro opens on letters that have already landed and goes
+//      straight to the rise (layFallen / riseFromFallen), instead of showing
+//      the finished name and knocking it down first. Click-to-fall is unchanged.
 // Everything else — the mask-sampling, phase state machine (idle/fall/form/
 // spread), cursor magnetics, resize handling — is the same algorithm.
 (function () {
@@ -20,6 +23,9 @@
   var MASK_FONT_WEIGHT = 800;
   var CURSOR_DAMPING = 16;
   var BASE_PHASE_MS = 1000;
+  // How long the fallen letters sit before they rise on page open, so the
+  // fallen state is actually seen instead of lasting a frame or two.
+  var RISE_DELAY_MS = 450;
   var MAX_PARTICLES = 4200;
   var MAX_LINES = 6;
   var LINE_PENALTY = 0.94;
@@ -450,15 +456,39 @@
       lastTime = 0;
     }
 
-    function triggerFall() {
-      if (phase !== "idle") return false;
-      phase = "fall";
-      fallStart = performance.now();
+    function kickParticles() {
       var H = canvas.height;
       particles.forEach(function (p) {
         p.vy += (0.05 + Math.random() * 0.2) * H;
         p.vx += (Math.random() - 0.5) * 0.5 * H;
       });
+    }
+
+    // Runs the same fall to completion before the first frame is drawn, then
+    // parks each letter where it landed (hx/hy), so idle's magnetic pull holds
+    // the pile instead of drifting back to the name.
+    function layFallen() {
+      kickParticles();
+      for (var ms = 0; ms < phaseMs(); ms += 16) {
+        particles.forEach(function (p) { updateFall(p, 0.016); });
+      }
+      particles.forEach(function (p) {
+        p.vx = 0;
+        p.vy = 0;
+        p.hx = p.x;
+        p.hy = p.y;
+      });
+    }
+
+    function riseFromFallen() {
+      if (!destroyed && phase === "idle") startForm(performance.now());
+    }
+
+    function triggerFall() {
+      if (phase !== "idle") return false;
+      phase = "fall";
+      fallStart = performance.now();
+      kickParticles();
       ensureLoop();
       return true;
     }
@@ -503,6 +533,7 @@
         });
       } else {
         phase = "idle";
+        if (params.autoFall && !scrollRevealDone) layFallen();
       }
       lastTime = 0;
       ensureLoop();
@@ -537,7 +568,7 @@
               ensureLoop();
               if (params.autoFall && !scrollRevealDone && phase === "idle" && entry.intersectionRatio >= 0.8) {
                 scrollRevealDone = true;
-                triggerFall();
+                window.setTimeout(riseFromFallen, RISE_DELAY_MS);
               }
             } else {
               stopLoop();

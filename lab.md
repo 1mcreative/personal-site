@@ -2230,7 +2230,7 @@ export default function InkdropSpread({
           <button class="lab-btn" data-replay="text-fall">Replay</button>
         </div>
       </div>
-      <p class="lab-code-note">Click the canvas to trigger the fall (that's <code>text-fall.js</code>'s own click handler; <code>autoFall</code> also fires it once when the heading scrolls into view).</p>
+      <p class="lab-code-note">Click the canvas to trigger the fall (that's <code>text-fall.js</code>'s own click handler). On load, <code>autoFall</code> starts the letters already fallen and raises them into the name once the heading scrolls into view.</p>
       <div class="lab-card-actions">
         <button class="lab-copy-btn" data-copy-url="/assets/js/text-fall.js">Copy JS</button>
       </div>
