@@ -1,0 +1,8 @@
+{% comment %}A YouTube channel's link above its row of videos: picture, name, handle. Kiddo tells the story, so it says nothing itself. instagram-feed.js builds the same markup for the Instagram rows.{% endcomment %}<a class="profile-line" href="https://www.youtube.com/@{{ include.handle }}" rel="{{ include.rel | default: 'noopener' }}" target="_blank">
+  <span class="profile-line-avatar">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4" stroke="currentColor" stroke-width="1.7"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg>
+    <img src="{{ include.picture }}=s176-c-k-c0x00ffffff-no-rj" alt="" width="44" height="44" loading="lazy" onerror="this.remove()">
+  </span>
+  <span class="profile-line-name">{{ include.name }}</span>
+  <span class="profile-line-meta">@{{ include.handle }} · {{ include.cta | default: 'Visit channel' }}&nbsp;↗</span>
+</a>

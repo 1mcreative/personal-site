@@ -2,9 +2,8 @@
    element with overflow:visible propagates its BODY child's own overflow up
    to the viewport instead of leaving it on body — meaning a plain
    `body { overflow-y: auto }` doesn't make body a real scroll container at
-   all, it just relabels the viewport's own scroll with body's value, and
-   scroll-snap-type set on body then governs nothing a real scroll gesture
-   ever touches. Confirmed directly (not assumed): a real scroll left
+   all, it just relabels the viewport's own scroll with body's value, so
+   scroll listeners on body never fire. Confirmed directly (not assumed): a real scroll left
    document.body.scrollTop at 0 while window.scrollY moved. html:has() stops
    the propagation so body becomes the actual scrolling box its own rules
    below already assume it is. Scoped via :has() rather than a bare `html`
@@ -40,22 +39,18 @@ html:has(body.theme-personal) {
   background: var(--bg);
   color: var(--text);
 
-  /* Full-page scroll-snap: each "story" (hero, Instagram, YouTube, Album)
-     is its own full-height section (see .life-section below) that settles
-     into view completely rather than resting at some arbitrary partial
-     scroll position — per direct feedback that sections were reading as
-     one overlapping continuous wall of content instead of distinct areas.
-     scroll-snap-type has to live on the actual scrolling box — body, made
-     real by the html:has() rule above; without it this height/overflow
-     pair looks correct in computed style but never receives real scroll
-     input. position:fixed children (.life-hero, .site-header, .section-nav)
-     are unaffected — overflow alone doesn't change their containing block,
-     confirmed directly after wiring this up, not just assumed. */
+  /* body, made a real scroll box by the html:has() rule above, is what scrolls:
+     the storyboard below pins its scenes inside it, so no scroll snapping.
+     position:fixed children (.site-header, .section-nav) are unaffected. */
   height: 100vh;
   height: 100svh;
   overflow-y: auto;
-  scroll-snap-type: y mandatory;
   scroll-behavior: smooth;
+}
+
+/* The page is one black space; assets/js/sky-parallax.js puts the stars in it. */
+body.theme-personal {
+  background: #000;
 }
 
 .theme-personal a {
@@ -316,18 +311,9 @@ html:has(body.theme-personal) {
   }
 }
 
-/* scroll-snap-align: start — without it, this was the one part of the page
-   with no snap point of its own, and scroll-snap-type: y mandatory (on
-   body, see the .theme-personal rule) can never let the scroll container
-   rest anywhere that isn't a valid snap point. Confirmed directly: the
-   footer was fully present in the DOM and had real scrollable height
-   below Album, but any scroll attempt past Album's own snap point just
-   pulled straight back to it — the footer was unreachable, not just easy
-   to miss. */
 .theme-personal .site-footer {
   position: relative;
   z-index: 1;
-  scroll-snap-align: start;
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
 }
 
@@ -340,24 +326,10 @@ html:has(body.theme-personal) {
   }
 }
 
-/* Hero — WebGPU Black Hole background (assets/js/black-hole-lite.js), fixed
-   behind the ENTIRE page rather than a bounded top section: this is the
-   page's persistent backdrop, not just a hero banner. main#main gets its
-   own stacking context (z-index 1) above it, so the hero text, then the
-   Instagram cards, then everything after scrolls in normal flow on top of
-   a background that never scrolls away. Sized big on purpose — a real
-   full-viewport canvas rendered at native resolution, not a CSS transform
-   scaled up from a small box (which would just blur it).
-   `height: 100svh` (small viewport height, overriding the 100vh fallback
-   for browsers that support it) locks the canvas to a STABLE size on
-   mobile: `inset: 0` alone tracks the browser's large/dynamic viewport,
-   which genuinely changes as the address bar collapses/expands on scroll
-   — a real height change, not a rendering bug — and black-hole-lite.js's
-   ResizeObserver reacts to that by rebuilding every render target and
-   re-baking the expensive geodesic trace mid-scroll, reading as the whole
-   hero visibly growing/distorting. svh pins to the smallest-possible
-   viewport (as if the address bar were always shown) so that resize never
-   fires from chrome alone. */
+/* The WebGPU black hole's box (assets/js/black-hole-lite.js). On its own, as in
+   the Component Lab's frames, it fills the window.
+   `height: 100svh` keeps the canvas one size on phones: the address bar
+   collapsing would otherwise re-bake the whole render mid-scroll. */
 .theme-personal .life-hero {
   position: fixed;
   inset: 0;
@@ -365,12 +337,20 @@ html:has(body.theme-personal) {
   height: 100svh;
   z-index: 0;
   overflow: hidden;
-  /* Same reasoning as .life-hero-canvas just below: this wrapper is purely
-     decorative (already aria-hidden) and nothing needs it as a pointer
-     target, but being a fixed, full-viewport element left as a hit-target
-     by default, it was next in line to reproduce the identical scroll-stuck
-     issue the canvas itself had. */
+  /* Decorative only, and as a hit target it blocked scroll gestures. */
   pointer-events: none;
+}
+
+/* On /life/ it is the top of the page's space: it scrolls away and fades into
+   the stars, and black-hole-lite.js's IntersectionObserver stops drawing it
+   once it is out of view. */
+.theme-personal main#main > .life-hero {
+  position: absolute;
+  left: calc(50% - 50vw);
+  width: 100vw;
+  z-index: -1;
+  -webkit-mask-image: linear-gradient(#000 70%, transparent);
+  mask-image: linear-gradient(#000 70%, transparent);
 }
 
 /* pointer-events: none — the canvas doesn't actually need to receive
@@ -399,10 +379,20 @@ html:has(body.theme-personal) {
   z-index: 1;
 }
 
-/* The hero's second job — being the literal start of the page — lives here,
-   separate from the now-fixed background layer above: normal in-flow
-   content, vertically centered in its own tall block so it still reads as
-   a hero section even though the canvas behind it isn't scoped to it. */
+/* The stars and the far galaxy, fixed to the window and drawn by
+   assets/js/sky-parallax.js. */
+.theme-personal .life-sky {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100lvh;
+  z-index: -2;
+  pointer-events: none;
+}
+
+/* The hero's words, in normal flow over the black hole above. */
 /* Top-aligned, not centered: the black hole's camera looks straight at
    the disk with no vertical offset, so its bright ring/disk crossing sits
    at a roughly constant FRACTION of viewport height (~32%-70%, verified
@@ -414,8 +404,6 @@ html:has(body.theme-personal) {
    one, since the ring's own position scales with height and a fixed
    offset doesn't). */
 .theme-personal .life-hero-inner {
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
   min-height: 100vh;
   min-height: 100svh;
   display: flex;
@@ -432,7 +420,7 @@ html:has(body.theme-personal) {
    stays readable even if a future camera/aspect-ratio tweak shifts the
    ring back under it. */
 .theme-personal .life-hero-inner h1,
-.theme-personal .life-hero-inner p {
+.theme-personal .life-hero-inner > p {
   display: inline-block;
   background: color-mix(in srgb, var(--surface) 40%, transparent);
   -webkit-backdrop-filter: blur(6px);
@@ -446,13 +434,14 @@ html:has(body.theme-personal) {
   text-shadow: 0 2px 28px rgba(0, 0, 0, 0.85), 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
-.theme-personal .life-hero-inner p {
+.theme-personal .life-hero-inner > p {
   margin: var(--space-1) auto 0;
   max-width: 480px;
   padding: 0.3em 0.7em;
   color: var(--text);
   text-shadow: 0 2px 20px rgba(0, 0, 0, 0.85), 0 1px 3px rgba(0, 0, 0, 0.9);
 }
+
 
 /* A horizontally-scrolling row (the "Netflix Top 10" pattern), not a
    static grid — fixed-width cards in a flex row with scroll-snap, broken
@@ -642,7 +631,7 @@ html:has(body.theme-personal) {
   gap: var(--space-2);
   width: 100vw;
   margin-left: calc(50% - 50vw);
-  padding: var(--space-1) var(--space-3) var(--space-2) var(--nav-clearance);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--nav-clearance);
   scroll-padding-left: var(--nav-clearance);
   overflow-x: auto;
   overflow-y: visible;
@@ -709,14 +698,14 @@ html:has(body.theme-personal) {
   transition: transform var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
 }
 
-/* Card-level lift, not just an inner-image zoom — the same hover language
-   .photo-slide/.video-card both use, Instagram's own brand pink standing
-   in for the glow color the same way Youtube's red and Album's accent
-   blue already do (an established exception to the single-accent rule —
-   a real external platform's card gets its own brand color). */
+/* The whole card grows from its centre, equally on every side. Instagram's
+   own brand pink stands in for the glow color the same way Youtube's red and
+   Album's accent blue do (an established exception to the single-accent rule:
+   a real external platform's card gets its own brand color). The row's
+   padding leaves room for the growth, so the scroll box doesn't clip it. */
 .theme-personal .ig-feed-item:hover,
 .theme-personal .ig-feed-item:focus-visible {
-  transform: translateY(-4px) scale(1.03);
+  transform: scale(1.1);
   box-shadow: 0 14px 32px -6px rgba(0, 0, 0, 0.55), 0 0 0 1px color-mix(in srgb, #e1306c 45%, transparent);
 }
 
@@ -777,52 +766,87 @@ html:has(body.theme-personal) {
   color: rgba(255, 255, 255, 0.7);
 }
 
-/* The account link as the first card in the row, the way the YouTube rows
-   open with a channel card: it reuses .video-channel-card's styles but not
-   .video-card, so the YouTube hover and player scripts leave it alone.
-   Instagram's colors replace YouTube's red. */
-.theme-personal .ig-profile-card {
-  flex: 0 0 auto;
-  width: var(--card-w);
-  scroll-snap-align: start;
+/* Above each YouTube and Instagram row: who it is and a way there. Not a tile, so it never
+   reads as a post; one colour, the accent on hover. */
+.theme-personal .profile-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--space-2);
+  align-items: center;
+  width: fit-content;
+  max-width: calc(100vw - var(--nav-clearance) - var(--space-3));
+  margin: var(--space-2) var(--space-3) 0 var(--nav-clearance);
+  color: var(--text);
   text-decoration: none;
-  transition: transform var(--speed) var(--ease);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
 }
 
-.theme-personal .ig-profile-card:hover,
-.theme-personal .ig-profile-card:focus-visible {
-  transform: translateY(-4px) scale(1.03);
+.theme-personal .profile-line-avatar {
+  position: relative;
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.3);
+  transition: box-shadow var(--speed) var(--ease);
 }
 
-.theme-personal .ig-profile-card:hover .video-channel-card-inner,
-.theme-personal .ig-profile-card:focus-visible .video-channel-card-inner {
-  border-color: #e1306c;
-  box-shadow: 0 16px 36px -14px rgba(225, 48, 108, 0.45);
+.theme-personal .profile-line-avatar svg {
+  width: 20px;
+  height: 20px;
 }
 
-.theme-personal .ig-profile-card .video-channel-card-icon {
-  background: linear-gradient(45deg, #feda75, #e1306c 35%, #c13584 70%, #5851db);
+.theme-personal .profile-line-avatar img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.theme-personal .ig-profile-card:hover .video-channel-card-cta,
-.theme-personal .ig-profile-card:focus-visible .video-channel-card-cta {
-  color: #fff;
+.theme-personal .profile-line-name {
+  align-self: end;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
 }
 
-.theme-personal .ig-feed-error {
-  text-align: center;
-  padding: var(--space-4) 0;
+.theme-personal .profile-line-meta {
+  align-self: start;
   color: var(--muted);
+  font-size: 0.8rem;
+  transition: color var(--speed) var(--ease);
 }
 
-/* Shown without JS and when the feed fails; once posts load, the profile
-   card at the start of the row takes over (instagram-feed.js hides this). */
+.theme-personal .profile-line:hover,
+.theme-personal .profile-line:focus-visible {
+  text-decoration: none;
+}
+
+.theme-personal .profile-line:hover .profile-line-avatar,
+.theme-personal .profile-line:focus-visible .profile-line-avatar {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.theme-personal .profile-line:hover .profile-line-meta,
+.theme-personal .profile-line:focus-visible .profile-line-meta {
+  color: var(--accent);
+}
+
+
+.theme-personal .ig-feed-error,
 .theme-personal .ig-feed-links {
-  margin-top: var(--space-2);
-  text-align: center;
+  margin: var(--space-2) var(--space-3) 0 var(--nav-clearance);
   font-size: 0.85rem;
   color: var(--muted);
 }
+
+/* Links are the no-JS way out: with JS, a profile line stands in each stop (instagram-feed.js). */
 
 .theme-personal .ig-feed-links a {
   margin: 0 var(--space-1);
@@ -859,26 +883,11 @@ html:has(body.theme-personal) {
   border-radius: 50%;
 }
 
-/* Direct feedback: forcing every story to a full 100svh regardless of its
-   own content ("Each story gets the full screen to itself", the previous
-   version of this comment) read as "too much empty space" once the actual
-   content was measured — Instagram's real content is ~21px tall right
-   now, Youtube's ~184px, Album's ~320px, each sitting in an 800px section.
-   Sized to content instead, with generous but fixed (not viewport-locked)
-   padding for breathing room between "chapters." The clean-boundary fix
-   this comment used to credit to full-screen height was actually the
-   padding-top clearance below, not the height — scroll-snap-align plus
-   that clearance is what stops a section's own content from passing
-   behind the fixed nav bar after a snap, and both are untouched here. */
+/* Sized to content; padding-top keeps a heading clear of the fixed nav. */
 .theme-personal .life-section {
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  /* Own top clearance so a section's heading never sits directly under the
-     fixed nav pill right after a snap — nav is ~64-80px tall depending on
-     width, this comfortably clears it at every size tested. */
   padding-top: max(var(--space-4), 10vh);
   padding-bottom: var(--space-5);
 }
@@ -886,87 +895,6 @@ html:has(body.theme-personal) {
 .theme-personal .life-section h2 {
   font-size: 1.1rem;
   margin: 0 0 var(--space-1);
-}
-
-/* Spiral Galaxy, the closing section (assets/js/spiral-galaxy.js): full bleed
-   like the card rows, fading at its top and bottom edges so the black hole
-   hands over to it without a hard seam. */
-.theme-personal .life-section.life-galaxy {
-  position: relative;
-  width: 100vw;
-  margin-left: calc(50% - 50vw);
-  height: 100vh;
-  height: 100svh;
-  padding: 0;
-}
-
-/* .life-section and .section-nav-link set display, which outranks [hidden]. */
-.theme-personal .life-section[hidden],
-.theme-personal .section-nav-link[hidden] {
-  display: none;
-}
-
-.theme-personal .galaxy-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  cursor: grab;
-  outline: none;
-  opacity: 0;
-  transition: opacity 0.8s var(--ease);
-  -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 88%, transparent);
-  mask-image: linear-gradient(transparent, #000 22%, #000 88%, transparent);
-}
-
-.theme-personal .galaxy-canvas.is-ready {
-  opacity: 1;
-}
-
-.theme-personal .galaxy-canvas:active {
-  cursor: grabbing;
-}
-
-/* On the section: the canvas's own edges are masked away. */
-.theme-personal .life-galaxy:has(.galaxy-canvas:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
-}
-
-/* Only where there is a mouse: touch scrolls straight past the canvas. */
-.theme-personal .galaxy-hint {
-  display: none;
-  position: absolute;
-  left: 50%;
-  bottom: var(--space-3);
-  transform: translateX(-50%);
-  margin: 0;
-  font-size: 0.85rem;
-  white-space: nowrap;
-  color: var(--muted);
-  pointer-events: none;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .theme-personal .galaxy-hint {
-    display: block;
-  }
-}
-
-/* Scatter is off under reduced motion, so don't offer it. */
-@media (prefers-reduced-motion: reduce) {
-  .theme-personal .galaxy-hint-scatter { display: none; }
-}
-
-/* While the galaxy has the screen the black hole behind it is paused
-   (spiral-galaxy.js) and faded out. */
-.theme-personal .life-hero {
-  transition: opacity 0.7s var(--ease);
-}
-
-.theme-personal.galaxy-covers .life-hero {
-  opacity: 0;
 }
 
 @media (min-width: 640px) {
@@ -1522,29 +1450,8 @@ html:has(body.theme-personal) {
   color: #ff0000;
 }
 
-/* YouTube: two channel cards plus a horizontally scrolling row of specific
-   videos edited for another creator. Same visual recipe as .social-card
-   (translucent dark glass, blur, brand-colored hover reveal) but kept as
-   its own rule set rather than reusing .social-card directly, so nothing
-   here can ever regress the already-shipped Instagram cards. Both use
-   YouTube's own brand red as their hover accent — the same "a real
-   external platform gets its own brand color" exception already
-   established for Instagram's pink hover glow, which the site-wide
-   blue-accent pass deliberately left alone for the same reason. */
-/* Each channel/creator gets its own row — direct feedback that a text
-   label living above the row (the old .video-row-label) ate into the
-   hover-scale headroom and forced an asymmetric, top-anchored growth that
-   itself then looked odd ("it should size up equally from all sides").
-   The channel link is now the first card in its own row instead
-   (.video-channel-card below), so nothing sits above the grid at all —
-   every card, including this one, has identical, symmetric room to grow
-   into on hover. Kartik Bansal (whose videos these are, per each other
-   card's own .video-title/href — he's not a channel the site owner runs)
-   gets the same real clickable channel card as the other two. */
-.theme-personal .video-row {
-  margin-top: var(--space-3);
-}
-
+/* YouTube rows. The hover accent is YouTube's own red: a real external platform gets its
+   brand colour (Instagram's pink is the same exception). */
 /* Same full-bleed horizontal scroll-snap row as .social-grid (see its own
    comment for why the padding is paired with a matching scroll-padding —
    a scroll-snap container silently jumps scrollLeft to an unmirrored
@@ -1601,102 +1508,6 @@ html:has(body.theme-personal) {
 .theme-personal .video-card.is-hover-active {
   transform: scale(1.12);
   z-index: 5;
-}
-
-/* The channel link, now the first card in its own row instead of a text
-   label above it (see .video-row's own comment). Same box as a real
-   .video-thumb (identical size, radius, border) so it sits in the row as
-   "just another card," not a different-shaped intruder. Direct feedback
-   that a generic icon-badge-on-gradient version "looks fake... cheap" —
-   that's a recognizable templated pattern precisely because it's the only
-   card in the row with no real content behind it. Fixed by giving it one:
-   a blurred, darkened frame from that channel's own first video
-   (life/index.md's --channel-bg, the same hqdefault.jpg the real card
-   right after it uses), so this card is visibly built from the same
-   material as its neighbors instead of a generic placeholder standing in
-   for one. */
-.theme-personal .video-channel-card .video-channel-card-inner {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.3em;
-  width: 100%;
-  aspect-ratio: 2 / 3;
-  border-radius: var(--radius);
-  overflow: hidden;
-  border: 1px solid var(--border);
-  color: #fff;
-  text-align: center;
-  padding: var(--space-2) var(--space-2) var(--space-3);
-  transition: border-color var(--speed) var(--ease), box-shadow var(--speed) var(--ease);
-}
-
-.theme-personal .video-channel-card .video-channel-card-inner::before {
-  content: "";
-  position: absolute;
-  inset: -6px;
-  z-index: 0;
-  background-image: var(--channel-bg);
-  background-size: cover;
-  background-position: center;
-  filter: blur(6px) brightness(0.55) saturate(1.1);
-}
-
-.theme-personal .video-channel-card .video-channel-card-inner::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: linear-gradient(to top, rgba(5, 2, 2, 0.92), rgba(5, 2, 2, 0.3) 55%, rgba(5, 2, 2, 0.1));
-}
-
-.theme-personal .video-card.video-channel-card:hover .video-channel-card-inner,
-.theme-personal .video-card.video-channel-card:focus-visible .video-channel-card-inner,
-.theme-personal .video-card.video-channel-card.is-hover-active .video-channel-card-inner {
-  border-color: #ff0000;
-  box-shadow: 0 16px 36px -14px rgba(255, 0, 0, 0.45);
-}
-
-.theme-personal .video-channel-card-icon {
-  position: relative;
-  z-index: 2;
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  margin-bottom: 0.15em;
-  border-radius: 50%;
-  background: #ff0000;
-  color: #fff;
-}
-
-.theme-personal .video-channel-card-icon svg {
-  width: 16px;
-  height: 16px;
-}
-
-.theme-personal .video-channel-card-name {
-  position: relative;
-  z-index: 2;
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.theme-personal .video-channel-card-cta {
-  position: relative;
-  z-index: 2;
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.7);
-  transition: color var(--speed) var(--ease);
-}
-
-.theme-personal .video-card.video-channel-card:hover .video-channel-card-cta,
-.theme-personal .video-card.video-channel-card:focus-visible .video-channel-card-cta {
-  color: #fff;
 }
 
 .theme-personal .video-thumb {
@@ -1853,25 +1664,467 @@ html:has(body.theme-personal) {
   .theme-personal .section-nav {
     left: var(--space-1);
   }
+}
 
-  /* Below main's own 780px max-width, .life-section's normal-flow content
-     sits close enough to the true left edge to pass behind the floating
-     nav mid-scroll — confirmed with a real overlap at 375px width,
-     scrollY 525 (the Youtube heading crossing the nav's own vertical
-     band). Not needed above this breakpoint: main's centered column
-     already clears the nav with plenty of room once its 780px cap binds. */
-  .theme-personal .life-section {
-    padding-left: var(--nav-clearance);
+/* ---- The storyboard (life/index.md) ----
+   Each [data-chapter] is a headed set of cards: a wrapped grid on its own. With
+   assets/js/story.js (body.is-story) it becomes a screen that stays pinned while
+   scrolling flips through the cards, product-page style. */
+.theme-personal .life-section.story-part {
+  display: block;
+  min-height: 0;
+  padding: 0;
+}
+
+.theme-personal .chapter {
+  --brand: var(--accent);
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  padding-block: var(--space-4);
+}
+
+.theme-personal #instagram .chapter {
+  --brand: #ff4f8b;
+}
+
+.theme-personal #youtube .chapter {
+  --brand: #ff4d4d;
+}
+
+.theme-personal .scene-copy {
+  padding: 0 var(--space-3) 0 var(--nav-clearance);
+}
+
+.theme-personal .chapter-eyebrow {
+  margin: 0 0 var(--space-1);
+  color: var(--brand);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.theme-personal .chapter-title {
+  margin: 0 0 var(--space-2);
+  font-size: clamp(2rem, 1rem + 3vw, 3.4rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+/* The line is what the comet says; it rests in the slot beside it. */
+.theme-personal .chapter-voice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.theme-personal .star-slot {
+  display: none;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-top: -0.3rem;
+}
+
+.theme-personal.is-story .star-slot {
+  display: block;
+}
+
+.theme-personal .chapter-says {
+  max-width: 28rem;
+  margin: 0;
+  font-size: clamp(1.05rem, 0.9rem + 0.55vw, 1.3rem);
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* Words light up one by one as a chapter scrolls into place. */
+.theme-personal.is-story .chapter-says .w {
+  color: color-mix(in srgb, var(--muted) 45%, transparent);
+  transition: color 0.3s var(--ease);
+}
+
+.theme-personal.is-story .chapter-says .w.lit {
+  color: var(--text);
+}
+
+.theme-personal .chapter .profile-line {
+  margin: var(--space-3) 0 0;
+}
+
+.theme-personal .chapter .ig-feed-error,
+.theme-personal .chapter .ig-feed-links {
+  margin: var(--space-2) 0 0;
+}
+
+/* The cards. Without the script: a plain wrapped grid, no sideways scrolling. */
+.theme-personal .chapter .reel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: auto;
+  margin: var(--space-3) 0 0;
+  padding: 0 var(--space-3) 0 var(--nav-clearance);
+  overflow: visible;
+  scroll-snap-type: none;
+}
+
+.theme-personal .chapter .reel[hidden] {
+  display: none;
+}
+
+.theme-personal .reel > * {
+  --card-r: 22px;
+  position: relative;
+  flex: none;
+  width: var(--card-w);
+  max-width: 100%;
+  border: 0;
+  border-radius: var(--card-r);
+  box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.8);
+  isolation: isolate;
+}
+
+.theme-personal .reel > .video-card {
+  width: calc(var(--card-w) * 1.6);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+
+.theme-personal .reel > .video-card[href*="/shorts/"] {
+  width: var(--card-w);
+  aspect-ratio: 9 / 16;
+}
+
+.theme-personal .reel .video-thumb {
+  height: 100%;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: inherit;
+  box-shadow: none;
+}
+
+.theme-personal .reel > .photo-slide {
+  top: auto;
+  left: auto;
+  aspect-ratio: 2 / 3;
+}
+
+.theme-personal .reel > .photo-slide[data-trip]::before {
+  content: attr(data-trip);
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 1;
+  padding: 0.25em 0.7em;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* The glass edge is drawn by the card itself, so its corners always match. The glint
+   sits at --gx/--gy, where the comet is (story.js). */
+.theme-personal .reel > *::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  padding: 1.5px;
+  border-radius: inherit;
+  background:
+    radial-gradient(200px circle at var(--gx, 25%) var(--gy, 0%), rgba(255, 255, 255, 0.95), transparent 70%),
+    linear-gradient(160deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.16) 35%, rgba(255, 255, 255, 0.08) 65%, rgba(255, 255, 255, 0.32));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+.theme-personal .reel > *:hover::after,
+.theme-personal .reel > *:focus-visible::after {
+  background: var(--brand);
+}
+
+.theme-personal .reel > .ig-feed-item:hover,
+.theme-personal .reel > .ig-feed-item:focus-visible,
+.theme-personal .reel > .photo-slide:hover,
+.theme-personal .reel > .photo-slide:focus-visible {
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.85);
+}
+
+.theme-personal .reel .video-card:hover .video-thumb,
+.theme-personal .reel .video-card:focus-visible .video-thumb,
+.theme-personal .reel .video-card.is-hover-active .video-thumb {
+  box-shadow: none;
+}
+
+/* Story mode. Heights come from story.js, which knows how many cards there are. */
+.theme-personal.is-story .chapter {
+  padding: 0;
+}
+
+.theme-personal.is-story .scene {
+  position: sticky;
+  top: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-4);
+  height: 100vh;
+  height: 100svh;
+  padding: 5rem max(var(--space-3), calc((100% - 1160px) / 2)) var(--space-3) max(var(--nav-clearance), calc((100% - 1160px) / 2));
+  /* clip, not hidden: focusing a card that has flown off must not scroll the scene. */
+  overflow: clip;
+}
+
+.theme-personal.is-story .scene-copy {
+  grid-area: 1 / 1;
+  padding: 0;
+  opacity: var(--show, 1);
+  translate: 0 calc((1 - var(--show, 1)) * 32px);
+}
+
+.theme-personal.is-story .chapter .reel {
+  grid-area: 1 / 2;
+  position: relative;
+  align-self: stretch;
+  display: block;
+  margin: 0;
+  padding: 0;
+  container-type: size;
+  opacity: var(--show, 1);
+  scale: calc(0.92 + 0.08 * var(--show, 1));
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+
+.theme-personal.is-story .chapter .reel.is-dragging {
+  cursor: grabbing;
+}
+
+.theme-personal.is-story .chapter .reel[hidden] {
+  display: none;
+}
+
+.theme-personal.is-story .chapter .reel > * {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: min(78cqw, 80cqh * 2 / 3, 400px);
+  max-width: none;
+  aspect-ratio: 2 / 3;
+  transition: scale 0.25s var(--ease), box-shadow 0.25s var(--ease);
+  will-change: transform, opacity;
+}
+
+.theme-personal.is-story .chapter .reel > .video-card {
+  width: min(86cqw, 80cqh * 16 / 9, 720px);
+  aspect-ratio: 16 / 9;
+}
+
+.theme-personal.is-story .chapter .reel > .video-card[href*="/shorts/"] {
+  width: min(70cqw, 80cqh * 9 / 16, 340px);
+  aspect-ratio: 9 / 16;
+}
+
+.theme-personal.is-story .chapter .reel > :not(.is-front) {
+  pointer-events: none;
+}
+
+.theme-personal.is-story .chapter .reel > .is-front {
+  box-shadow: 0 30px 70px -26px rgba(0, 0, 0, 0.85), 0 0 60px -22px var(--brand);
+}
+
+.theme-personal.is-story .chapter .reel > .is-front:hover {
+  scale: 1.035;
+}
+
+.theme-personal.is-story .reel .video-title {
+  padding: 3rem 1rem 0.9rem;
+  font-size: 1.05rem;
+}
+
+.theme-personal.is-story .reel .ig-feed-meta {
+  padding: 3rem 1rem 0.9rem;
+}
+
+.theme-personal.is-story .reel .ig-feed-caption {
+  font-size: 0.95rem;
+}
+
+/* While the feed loads: one pulsing card where the deck will be. */
+.theme-personal.is-story .chapter .ig-feed-loading {
+  grid-area: 1 / 2;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+
+.theme-personal.is-story .chapter .ig-feed-loading[hidden] {
+  display: none;
+}
+
+.theme-personal.is-story .chapter .ig-feed-loading span {
+  height: 70%;
+  width: auto;
+  border-radius: 22px;
+}
+
+.theme-personal.is-story .chapter .ig-feed-loading span ~ span {
+  display: none;
+}
+
+/* A row with no posts keeps its words centred. */
+.theme-personal.is-story .chapter:has(.ig-feed-grid[hidden]):not(:has(.ig-feed-loading:not([hidden]))) .scene-copy {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+/* The scroll cue under the hero line. */
+.theme-personal .life-scroll {
+  display: block;
+  margin-top: var(--space-4);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.theme-personal.js-intro .life-hero-inner .life-scroll {
+  opacity: 0;
+  transition: opacity 0.6s var(--ease) 0.4s;
+}
+
+.theme-personal.js-intro .life-hero-inner p.is-visible ~ .life-scroll {
+  opacity: 1;
+}
+
+/* The comet, and Kiddo stepping aside for it. */
+.comet {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 119;
+  pointer-events: none;
+}
+
+.theme-personal .site-guide-btn svg {
+  transition: opacity 0.3s var(--ease), scale 0.3s var(--ease);
+}
+
+.theme-personal .site-guide.is-star .site-guide-btn svg {
+  opacity: 0;
+  scale: 0.15;
+}
+
+.theme-personal .site-guide.is-star .site-guide-shadow,
+.theme-personal .site-guide.is-star .site-guide-z {
+  opacity: 0;
+}
+
+/* Circling a card, the comet must not steal its clicks. */
+.theme-personal .site-guide.is-orbiting .site-guide-btn {
+  pointer-events: none;
+}
+
+/* A popup's picture flying back into its card (story.js). */
+.fly-ghost {
+  position: fixed;
+  z-index: 310;
+  background-size: cover;
+  background-position: center;
+  box-shadow: 0 30px 70px -20px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+
+/* Phones held upright: words on top, cards below. */
+@media (max-width: 799px) and (min-height: 521px) {
+  .theme-personal.is-story .scene {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    row-gap: var(--space-2);
+    padding: 4.5rem var(--space-2) var(--space-2) 60px;
   }
 
-  /* That one-sided padding moves the section's center right by half its
-     width, so the full-width rows' calc(50% - 50vw) started 42px in and ran
-     42px past the right edge (the whole page scrolled sideways at 375px).
-     Pull them back by the same half. */
-  .theme-personal .life-section .ig-feed-grid,
-  .theme-personal .life-section .ig-feed-loading,
-  .theme-personal .life-section .photo-slider,
-  .theme-personal .life-section .video-grid {
-    margin-left: calc(50% - 50vw - var(--nav-clearance) / 2);
+  .theme-personal.is-story .chapter .reel,
+  .theme-personal.is-story .chapter .ig-feed-loading {
+    grid-area: 2 / 1;
+  }
+
+  .theme-personal.is-story .scene-copy {
+    grid-area: 1 / 1;
+  }
+
+  .theme-personal.is-story .chapter .reel > * {
+    width: min(86cqw, 80cqh * 2 / 3);
+  }
+
+  .theme-personal.is-story .chapter .reel > .video-card {
+    width: min(96cqw, 80cqh * 16 / 9);
+  }
+
+  .theme-personal.is-story .chapter .reel > .video-card[href*="/shorts/"] {
+    width: min(78cqw, 80cqh * 9 / 16);
+  }
+
+  .theme-personal .chapter-title {
+    margin-bottom: var(--space-1);
+    font-size: 1.85rem;
+  }
+
+  .theme-personal .chapter-says {
+    font-size: 1rem;
+  }
+
+  .theme-personal .star-slot {
+    width: 28px;
+    height: 28px;
+    margin-top: -0.15rem;
+  }
+
+  .theme-personal .chapter .profile-line {
+    margin-top: var(--space-2);
+  }
+}
+
+/* Short screens, either way up. */
+@media (max-height: 640px) {
+  .theme-personal.is-story .scene {
+    padding-top: 4rem;
+    padding-bottom: var(--space-1);
+  }
+
+  .theme-personal .chapter-title {
+    margin-bottom: var(--space-1);
+    font-size: 1.6rem;
+  }
+
+  .theme-personal .chapter-says {
+    font-size: 0.92rem;
+    line-height: 1.45;
+  }
+
+  .theme-personal .chapter .profile-line {
+    margin-top: var(--space-1);
+  }
+
+  .theme-personal .chapter .profile-line-avatar {
+    width: 36px;
+    height: 36px;
   }
 }

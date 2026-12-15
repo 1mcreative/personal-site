@@ -32,8 +32,7 @@
   cards.forEach(function (card) {
     // Regular videos carry the id in ?v=; Shorts use /shorts/<id> instead,
     // with no query string at all — both card shapes are visually uniform
-    // now, but the underlying URLs still differ. Channel cards (no video
-    // id at all) fall through untouched.
+    // now, but the underlying URLs still differ.
     var match = card.href.match(/[?&]v=([^&]+)/) || card.href.match(/\/shorts\/([^/?&]+)/);
     var videoId = match && match[1];
     if (!videoId) return;
@@ -79,7 +78,12 @@
       timer = setTimeout(start, INTENT_MS);
     });
     card.addEventListener("mouseleave", stop);
-    card.addEventListener("focus", start);
+    // Keyboard focus only: the popup hands focus back to the card on close, and a click
+    // focuses it too, neither of which is hovering. The click also drops a pending preview.
+    card.addEventListener("focus", function () {
+      if (card.matches(":focus-visible")) start();
+    });
+    card.addEventListener("click", stop);
     card.addEventListener("blur", stop);
   });
 })();

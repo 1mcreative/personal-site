@@ -17,41 +17,76 @@ permalink: /life/
 <div class="life-hero-inner">
   <h1>Outside of work</h1>
   <p>Mostly Instagram. Occasionally something weirder.</p>
+  <span class="life-scroll" aria-hidden="true">Scroll ↓</span>
 </div>
 
 {% include section-nav.html %}
 
-<section class="life-section" id="instagram">
-  <h2>Instagram</h2>
+<!-- A storyboard. Each [data-chapter] is a headed set of cards; assets/js/story.js pins it
+     while scrolling flips through them and turns Kiddo into a comet that shows them around.
+     Without JS they are plain grids. -->
+<section class="life-section story-part" id="instagram">
+  <h2 class="sr-only">Instagram</h2>
 
-  <div class="ig-feed" id="ig-feed">
-    <div class="ig-feed-loading" id="ig-feed-loading" aria-hidden="true">
-      <span></span><span></span><span></span>
-      <span></span><span></span><span></span>
+  <article class="chapter" data-chapter>
+    <div class="scene">
+      <div class="scene-copy">
+        <p class="chapter-eyebrow">Instagram</p>
+        <h3 class="chapter-title">The everyday feed.</h3>
+        <div class="chapter-voice"><span class="star-slot" data-star-slot aria-hidden="true"></span><p class="chapter-says" data-says>Trips, people, and a head that's busier than it looks.</p></div>
+        <div data-profile></div>
+        <p class="ig-feed-error" id="ig-feed-error" hidden>Couldn't load the latest posts right now.</p>
+        <p class="ig-feed-links" id="ig-feed-links">
+          <a href="https://www.instagram.com/1mcreative" rel="me noopener" target="_blank">@1mcreative</a>
+          <a href="https://www.instagram.com/straightforkward" rel="me noopener" target="_blank">@straightforkward</a>
+          <a href="https://www.instagram.com/lord.unbothered" rel="me noopener" target="_blank">@lord.unbothered</a>
+        </p>
+      </div>
+      <div class="ig-feed-loading" id="ig-feed-loading" aria-hidden="true" hidden>
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+      </div>
+      <div class="ig-feed-grid reel" data-reel data-account="1mcreative" hidden></div>
     </div>
-    <div class="ig-feed-grid" id="ig-feed-grid" hidden></div>
-    <p class="ig-feed-error" id="ig-feed-error" hidden>Couldn't load the latest posts right now.</p>
-  </div>
+  </article>
 
-  <p class="ig-feed-links" id="ig-feed-links">
-    <a href="https://www.instagram.com/1mcreative" rel="me noopener" target="_blank">@1mcreative</a>
-    <a href="https://www.instagram.com/straightforkward" rel="me noopener" target="_blank">@straightforkward</a>
-    <a href="https://www.instagram.com/lord.unbothered" rel="me noopener" target="_blank">@lord.unbothered</a>
-  </p>
+  <article class="chapter" data-chapter>
+    <div class="scene">
+      <div class="scene-copy">
+        <p class="chapter-eyebrow">Instagram</p>
+        <h3 class="chapter-title">Food, judged.</h3>
+        <div class="chapter-voice"><span class="star-slot" data-star-slot aria-hidden="true"></span><p class="chapter-says" data-says>This planet smells like food. Bhavesh only reviews places actually visited. Taste, price, worth it?</p></div>
+        <div data-profile></div>
+      </div>
+      <div class="ig-feed-grid reel" data-reel data-account="straightforkward" hidden></div>
+    </div>
+  </article>
+
+  <article class="chapter" data-chapter>
+    <div class="scene">
+      <div class="scene-copy">
+        <p class="chapter-eyebrow">Instagram</p>
+        <h3 class="chapter-title">The unbothered one.</h3>
+        <div class="chapter-voice"><span class="star-slot" data-star-slot aria-hidden="true"></span><p class="chapter-says" data-says>Careful, royalty ahead. Cat memes, plus daily decrees on money, work and sleep.</p></div>
+        <div data-profile></div>
+      </div>
+      <div class="ig-feed-grid reel" data-reel data-account="lord.unbothered" hidden></div>
+    </div>
+  </article>
 </section>
 
-<section class="life-section" id="youtube">
-  <h2>YouTube</h2>
+<section class="life-section story-part" id="youtube">
+  <h2 class="sr-only">YouTube</h2>
 
-  <div class="video-row">
-    <div class="video-grid">
-      <a class="video-card video-channel-card" href="https://www.youtube.com/@redfilms3721" rel="me noopener" target="_blank">
-        <span class="video-channel-card-inner" style="--channel-bg: url('https://img.youtube.com/vi/pZdl8tFruTI/hqdefault.jpg')">
-          <span class="video-channel-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4" stroke="currentColor" stroke-width="1.7"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg></span>
-          <span class="video-channel-card-name">RED FILMS</span>
-          <span class="video-channel-card-cta">Visit channel ↗</span>
-        </span>
-      </a>
+  <article class="chapter" data-chapter>
+    <div class="scene">
+      <div class="scene-copy">
+        <p class="chapter-eyebrow">YouTube</p>
+        <h3 class="chapter-title">College days.</h3>
+        <div class="chapter-voice"><span class="star-slot" data-star-slot aria-hidden="true"></span><p class="chapter-says" data-says>Rewind to college. After movies and teasers, mostly from the SPARSH fest.</p></div>
+        {% include profile-line.html handle="redfilms3721" name="RED FILMS" rel="me noopener" picture="https://yt3.googleusercontent.com/ytc/AIdro_k8RA-LXB3y_oPTbdRokldsbAAyKPJCHdBRcNeo8jv_Qw" %}
+      </div>
+      <div class="video-grid reel" data-reel>
       <a class="video-card" href="https://www.youtube.com/watch?v=pZdl8tFruTI" rel="noopener" target="_blank">
         <span class="video-thumb">
           <img src="https://img.youtube.com/vi/pZdl8tFruTI/hqdefault.jpg" alt="GOA TRIP AFTER-MOVIE (The Chainsmokers, Roses ft. Rozes) video thumbnail" loading="lazy" width="320" height="180">
@@ -88,18 +123,19 @@ permalink: /life/
           <span class="video-title">Sparsh Aftermovie Teaser</span>
         </span>
       </a>
+      </div>
     </div>
-  </div>
+  </article>
 
-  <div class="video-row">
-    <div class="video-grid">
-      <a class="video-card video-channel-card" href="https://www.youtube.com/@1mcreative372" rel="me noopener" target="_blank">
-        <span class="video-channel-card-inner" style="--channel-bg: url('https://img.youtube.com/vi/aZaKbsn5Hnw/hqdefault.jpg')">
-          <span class="video-channel-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4" stroke="currentColor" stroke-width="1.7"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg></span>
-          <span class="video-channel-card-name">1mCreative</span>
-          <span class="video-channel-card-cta">Visit channel ↗</span>
-        </span>
-      </a>
+  <article class="chapter" data-chapter>
+    <div class="scene">
+      <div class="scene-copy">
+        <p class="chapter-eyebrow">YouTube</p>
+        <h3 class="chapter-title">Trying to vlog.</h3>
+        <div class="chapter-voice"><span class="star-slot" data-star-slot aria-hidden="true"></span><p class="chapter-says" data-says>In the channel's own words: an engineer trying to become a vlogger.</p></div>
+        {% include profile-line.html handle="1mcreative372" name="1mCreative" rel="me noopener" picture="https://yt3.googleusercontent.com/-gY1DgjwCrg7XrPlkHjvJl1GnEc9_Bvo14gDp0_uPRGSGyIrPOW3Enyqpkzzm2QXeVFya4neMmk" %}
+      </div>
+      <div class="video-grid reel" data-reel>
       <a class="video-card" href="https://www.youtube.com/watch?v=aZaKbsn5Hnw" rel="noopener" target="_blank">
         <span class="video-thumb">
           <img src="https://img.youtube.com/vi/aZaKbsn5Hnw/hqdefault.jpg" alt="GOA Vlog 001 Workation video thumbnail" loading="lazy" width="320" height="180">
@@ -148,18 +184,19 @@ permalink: /life/
           <span class="video-title">Before &amp; After: Lightroom</span>
         </span>
       </a>
+      </div>
     </div>
-  </div>
+  </article>
 
-  <div class="video-row">
-    <div class="video-grid">
-      <a class="video-card video-channel-card" href="https://www.youtube.com/@kartikbansal9289" rel="noopener" target="_blank">
-        <span class="video-channel-card-inner" style="--channel-bg: url('https://img.youtube.com/vi/h2J2uv1jSXg/hqdefault.jpg')">
-          <span class="video-channel-card-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="4" stroke="currentColor" stroke-width="1.7"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg></span>
-          <span class="video-channel-card-name">Kartik Bansal</span>
-          <span class="video-channel-card-cta">Visit channel ↗</span>
-        </span>
-      </a>
+  <article class="chapter" data-chapter>
+    <div class="scene">
+      <div class="scene-copy">
+        <p class="chapter-eyebrow">YouTube</p>
+        <h3 class="chapter-title">The edit desk.</h3>
+        <div class="chapter-voice"><span class="star-slot" data-star-slot aria-hidden="true"></span><p class="chapter-says" data-says>Not Bhavesh's channel, this one. It's Kartik Bansal's, and Bhavesh edited these dance covers for him.</p></div>
+        {% include profile-line.html handle="kartikbansal9289" name="Kartik Bansal" rel="noopener" picture="https://yt3.googleusercontent.com/ytc/AIdro_mWWDge4iWGWf7Ml2A-tz3dBAndzY0--U7-AaqE5jvmofRM" cta="Kartik's channel" %}
+      </div>
+      <div class="video-grid reel" data-reel>
       <a class="video-card" href="https://www.youtube.com/watch?v=h2J2uv1jSXg" rel="noopener" target="_blank">
         <span class="video-thumb">
           <img src="https://img.youtube.com/vi/h2J2uv1jSXg/hqdefault.jpg" alt="HEYY MAMAA (Nicki Minaj &amp; Afrojack Remix) video thumbnail" loading="lazy" width="320" height="180">
@@ -220,65 +257,31 @@ permalink: /life/
           <span class="video-title">Hymn for the Weekend</span>
         </span>
       </a>
+      </div>
     </div>
-  </div>
+  </article>
 </section>
 
-<section class="life-section" id="album">
-  {% assign photos = site.data.album %}
-  <!-- Direct feedback: the icon/heading/subtext intro read as redundant
-       once the section is already identifiable (the left-nav icon already
-       labels it "Photo album") — kept only a visually-hidden heading so
-       the page's real heading outline/screen-reader structure is
-       unaffected. -->
+<section class="life-section story-part" id="album">
+  <!-- The left-nav icon already labels this section; the heading is for the page outline. -->
   <h2 class="sr-only">Photo album</h2>
 
-  {% if photos.size > 0 %}
-    <!-- Grouped by trip (album.yml's own `trip` field) instead of one flat
-         deck — real photos span different places and times, and a single
-         Coverflow mixing all of them together has no way to convey that.
-         group_by preserves each trip's first-appearance order in the data
-         file, which is the only ordering available without real capture
-         dates (see album.yml's own field comment) — list newest trips
-         first in the data. Each row is its own independent
-         photo-coverflow.js instance (assets/js/photo-coverflow.js), not
-         one shared deck, so browsing one trip never shifts another. -->
-    {% assign trips = photos | group_by: "trip" %}
-    {% for trip in trips %}
-    <div class="photo-trip">
-      <p class="photo-trip-label">{{ trip.name }}</p>
-      <div class="photo-slider">
-        <!-- No loading="lazy" here deliberately: this page makes `body`,
-             not the document, the real scroll container (see
-             personal.css's own html:has() comment), and native
-             lazy-loading has real, documented cross-browser bugs
-             recognizing "near the viewport" inside a non-default scroll
-             root — confirmed as the cause of a real report (photo never
-             loading on a real desktop browser, reproduced with cache and
-             timing both ruled out). photo-coverflow.js does its own
-             index-window lazy-loading instead, which doesn't depend on
-             viewport geometry at all. -->
-        {% for photo in trip.items %}
-{% include photo-slide.html %}
+  <article class="chapter" data-chapter>
+    <div class="scene">
+      <div class="scene-copy">
+        <p class="chapter-eyebrow">Photos</p>
+        <h3 class="chapter-title">Places.</h3>
+        <div class="chapter-voice"><span class="star-slot" data-star-slot aria-hidden="true"></span><p class="chapter-says" data-says>A few places worth remembering. Tap a photo to open it, or tap me to go somewhere else.</p></div>
+      </div>
+      <div class="photo-reel reel" data-reel>
+        {% for photo in site.data.album %}
+{% include photo-slide.html eager=true %}
+        {% else %}
+        <div class="photo-slide photo-slide-placeholder" aria-hidden="true" style="--hue: 210"></div>
         {% endfor %}
       </div>
     </div>
-    {% endfor %}
-  {% else %}
-    <div class="photo-slider">
-      {% for n in (0..7) %}
-      <div class="photo-slide photo-slide-placeholder" aria-hidden="true" style="--hue: {{ n | times: 47 | plus: 210 | modulo: 360 }}"></div>
-      {% endfor %}
-    </div>
-  {% endif %}
-</section>
-
-<!-- spiral-galaxy.js shows this (and its side-nav icon) only where WebGPU
-     can draw it, so there is never an empty screen. -->
-<section class="life-section life-galaxy" id="galaxy" data-galaxy hidden>
-  <h2 class="sr-only">Galaxy</h2>
-  <canvas class="galaxy-canvas" tabindex="0" role="img" aria-label="A spiral galaxy of stars. Drag it, or use the arrow keys, to turn it."></canvas>
-  <p class="galaxy-hint">Drag to turn it.<span class="galaxy-hint-scatter"> Move your mouse through the stars.</span></p>
+  </article>
 </section>
 
 {% include photo-modal.html %}

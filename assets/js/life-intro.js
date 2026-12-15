@@ -1,7 +1,7 @@
 // Load sequence for /life/, per direct request: blank screen, then the
 // Black Hole grows from its own center outward, then content appears one
 // piece at a time — nav, then text and the side nav together, then the
-// side nav's own icons in order (Instagram, YouTube, Album, Galaxy) —
+// side nav's own three icons in order (Instagram, YouTube, Album) —
 // instead of it all arriving together.
 //
 // The grow doesn't start on a fixed timer. black-hole-lite.js's first real
@@ -29,7 +29,7 @@
   var h1 = document.querySelector(".life-hero-inner h1");
   var p = document.querySelector(".life-hero-inner p");
   var sectionNav = document.querySelector(".section-nav");
-  var navLinks = ["instagram", "youtube", "album", "galaxy"].map(function (name) {
+  var navLinks = ["instagram", "youtube", "album"].map(function (name) {
     return document.querySelector('.section-nav-link[data-section="' + name + '"]');
   });
   var lifeSections = Array.prototype.slice.call(document.querySelectorAll(".life-section"));
@@ -87,9 +87,6 @@
       }],
       [ICON_STAGGER_MS, function () {
         if (navLinks[2]) navLinks[2].classList.add("is-visible");
-      }],
-      [ICON_STAGGER_MS, function () {
-        if (navLinks[3]) navLinks[3].classList.add("is-visible");
       }]
     ]);
   }
