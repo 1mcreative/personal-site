@@ -57,25 +57,12 @@
      here once caused a duplicate render.) -->
 <link rel="icon" href="{{ '/assets/img/favicon.svg' | relative_url }}" type="image/svg+xml">
 <link rel="alternate" type="application/rss+xml" title="{{ site.title }}" href="{{ '/sitemap.xml' | absolute_url }}">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<!-- Fraunces upright range widened to 400..900 (was two static weights,
-     500/600) for .dynamic-weight's hover-to-bold transition on the
-     homepage name — Fraunces is a variable font, so this is genuine
-     weight interpolation on the one loaded file, not synthetic bolding,
-     and the wider range still covers the 500/600 used everywhere else. -->
-<!-- font-display was swap, which lets the browser show a fallback font
-     immediately and then reflow to Fraunces/Inter whenever they finish
-     loading — invisible to a visitor since the homepage's intro splash
-     covers the screen while that happens, but Cumulative Layout Shift
-     doesn't know about z-index: it still counts the real heading
-     reflowing underneath. optional removes the mid-render swap entirely:
-     the browser decides once, in the first ~100ms, whether to use the
-     fallback or the web font for this render, and never swaps again after
-     that — a slow/first-time visitor may see the fallback font for that
-     one page view (the real font is typically cached by their next visit),
-     traded for eliminating the CLS-causing reflow. -->
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400..900;1,9..144,500&display=optional" rel="stylesheet">
+<!-- Fonts are self-hosted (latin subset, assets/fonts, @font-face in tokens.css).
+     Google Fonts cost two cross-origin round trips before first paint, and the
+     homepage intro waits on document.fonts.ready. Inter is one variable file
+     for all four weights. Preload only the two faces the first view uses. -->
+<link rel="preload" href="{{ '/assets/fonts/fraunces-latin.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{{ '/assets/fonts/inter-latin.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ '/assets/css/tokens.css' | relative_url }}">
 <link rel="stylesheet" href="{{ '/assets/third-party/blobatar/motion.css' | relative_url }}">
 {% if page.layout %}<link rel="stylesheet" href="{{ '/assets/css/' | append: page.layout | append: '.css' | relative_url }}">{% endif %}
