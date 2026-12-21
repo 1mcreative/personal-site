@@ -26,6 +26,8 @@
   }
 
   function open(videoId, isShort, href, title) {
+    // The embed has no enablejsapi, so GA's own video tracking can't see plays; this counts opens.
+    if (typeof gtag === "function") gtag("event", "video_open", { video_title: title || "", video_url: href, video_provider: "youtube" });
     var iframe = document.createElement("iframe");
     iframe.src = "https://www.youtube.com/embed/" + videoId + "?autoplay=1&rel=0&modestbranding=1&playsinline=1";
     iframe.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
