@@ -20,13 +20,19 @@ html:has(body.theme-personal) {
   --muted: #9aa8b8;
   --accent: #6ec1ff;
   --border: #263041;
-  /* .section-nav's own left offset (--space-2) + icon width (44px) + one
-     unit of breathing room — how far content needs to start clear of the
-     floating nav. .social-grid breaks out to full viewport width at every
-     size (not just mobile), so this applies unconditionally, not behind a
-     media query; confirmed via a real overlap at 1024px desktop width, not
-     just assumed from the CSS. */
-  --nav-clearance: calc(var(--space-2) + 44px + var(--space-3));
+  /* Where the side icons sit (phones move it closer to the edge, in the 640px rule
+     below) and how far content must start clear of them: that offset + icon width
+     (44px) + one unit of breathing room. .social-grid breaks out to full viewport
+     width at every size (not just mobile), so this applies unconditionally, not
+     behind a media query; confirmed via a real overlap at 1024px desktop width, not
+     just assumed from the CSS. Every left edge of text reads --nav-clearance and none
+     keeps a number of its own: a fixed 60px once left phone text 8px from the icons. */
+  --nav-left: var(--space-2);
+  --nav-clearance: calc(var(--nav-left) + 44px + var(--space-3));
+  /* How far down a pinned chapter starts: below the top bar when it drops back on a
+     scroll up (16px down and 62 to 64px tall, so it ends at 78 to 80px) plus a gap.
+     On the narrowest phones the bar wraps to three rows and ends near 130px. */
+  --bar-clearance: 5.75rem;
   /* One shared card width, driving the Instagram/Youtube/Album rows alike
      — direct feedback: "I want all things to be blended, same card design
      for all sections... take netflix as base." Each row used its own
@@ -317,7 +323,7 @@ body.theme-personal {
   text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7);
 }
 
-/* The fixed left section nav (16px in, 44px wide) sits over the footer's own
+/* The fixed left section nav (16px in, 8px on phones, 44px wide) sits over the footer's own
    left edge whenever the 780px footer box is wider than the space around
    it; clear it with the same token the section rows use. */
 @media (max-width: 940px) {
@@ -455,17 +461,18 @@ body.theme-personal {
   text-shadow: 0 0 2px rgba(0, 0, 0, 0.6), 0 2px 30px rgba(0, 0, 0, 0.7), 0 1px 3px rgba(0, 0, 0, 0.85);
 }
 
-/* The line under it. min-height holds two lines (three on the narrowest
-   phones, where the resting sentence wraps to three) so the cue below never
-   jumps as life-line.js swaps sentences of different lengths. */
+/* The line under it. life-line.js puts an unseen copy of the resting sentence (the
+   longest) in the same grid cell as the moving words, so the box is always as tall as
+   that sentence needs, at any width or font, and the cue below never jumps as shorter
+   sentences come and go. */
 .theme-personal .life-line {
+  display: grid;
   --base: 320ms;
   /* A set width, not only a cap: the copy block is as wide as its widest child, so with a cap
      alone it followed the sentence on show (480px for a short one, 571px for the resting one)
      and the dark pool behind the words stepped wider once, at the last swap. */
   width: 17em;
   max-width: 100%;
-  min-height: 2.5em;
   margin: clamp(0.9rem, 2.2vh, 1.5rem) 0 0;
   font-family: var(--font-display);
   font-size: clamp(1.3rem, 0.9rem + 1.6vw, 2.1rem);
@@ -476,6 +483,15 @@ body.theme-personal {
      can pass behind this line, and the plain accent is too close to it in brightness. */
   color: color-mix(in srgb, var(--accent) 70%, #fff);
   text-shadow: 0 0 2px rgba(0, 0, 0, 0.85), 0 0 10px rgba(0, 0, 0, 0.85), 0 2px 22px rgba(0, 0, 0, 0.8);
+}
+
+.theme-personal .life-line-text,
+.theme-personal .life-line-ghost {
+  grid-area: 1 / 1;
+}
+
+.theme-personal .life-line-ghost {
+  visibility: hidden;
 }
 
 /* One authored moment: each word is pulled out of the black hole (stretched
@@ -517,18 +533,16 @@ body.theme-personal {
 
 @media (max-width: 799px) {
   .theme-personal .life-hero-inner {
-    padding-left: 60px;
-  }
-}
-
-@media (max-width: 380px) {
-  .theme-personal .life-line {
-    min-height: 3.75em;
+    padding-left: var(--nav-clearance);
   }
 }
 
 /* The header wraps to three rows on the narrowest phones (about 114px tall). */
 @media (max-width: 339px) {
+  .theme-personal {
+    --bar-clearance: 9.5rem;
+  }
+
   .theme-personal .life-hero-inner {
     padding-top: 9rem;
   }
@@ -1705,7 +1719,7 @@ body.theme-personal {
    from landing flush against the viewport top. */
 .theme-personal .section-nav {
   position: fixed;
-  left: var(--space-2);
+  left: var(--nav-left);
   top: 50%;
   transform: translateY(-50%);
   z-index: 3;
@@ -1767,8 +1781,8 @@ body.theme-personal {
 }
 
 @media (max-width: 640px) {
-  .theme-personal .section-nav {
-    left: var(--space-1);
+  .theme-personal {
+    --nav-left: var(--space-1);
   }
 }
 
@@ -1985,7 +1999,7 @@ body.theme-personal {
   column-gap: var(--space-4);
   height: 100vh;
   height: 100svh;
-  padding: 5rem max(var(--space-3), calc((100% - 1160px) / 2)) var(--space-3) max(var(--nav-clearance), calc((100% - 1160px) / 2));
+  padding: var(--bar-clearance) max(var(--space-3), calc((100% - 1160px) / 2)) var(--space-3) max(var(--nav-clearance), calc((100% - 1160px) / 2));
   /* clip, not hidden: focusing a card that has flown off must not scroll the scene. */
   overflow: clip;
 }
@@ -2194,7 +2208,7 @@ body.theme-personal {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
     row-gap: var(--space-2);
-    padding: 4.5rem var(--space-2) var(--space-2) 60px;
+    padding: var(--bar-clearance) var(--space-2) var(--space-2) var(--nav-clearance);
   }
 
   .theme-personal.is-story .chapter .reel,
@@ -2241,7 +2255,7 @@ body.theme-personal {
 /* Short screens, either way up. */
 @media (max-height: 640px) {
   .theme-personal.is-story .scene {
-    padding-top: 4rem;
+    padding-top: var(--bar-clearance);
     padding-bottom: var(--space-1);
   }
 
