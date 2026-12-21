@@ -17,6 +17,7 @@ const mod = (i, n) => ((i % n) + n) % n;
 export default function story(kiddo) {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const scroller = document.body; // personal.css makes body the scroll box
+  const footer = document.querySelector(".site-footer");
   const narrow = matchMedia("(max-width: 799px) and (min-height: 521px)");
   const chapters = [...document.querySelectorAll("[data-chapter]")].map((el) => ({
     el,
@@ -65,6 +66,10 @@ export default function story(kiddo) {
     queued = 0;
     const vh = scroller.clientHeight;
     let next = null;
+    // Once the footer shows, Kiddo is Kiddo again. The last chapter has no next one to hand over
+    // to and a short footer never lets its bottom pass the middle of the screen, so without this
+    // the star would circle it all the way to the end of the page.
+    const atFooter = !!footer && footer.getBoundingClientRect().top < vh - 48;
     chapters.forEach((c, k) => {
       const r = c.el.getBoundingClientRect();
       if (r.bottom <= 0 || r.top >= vh) return;
@@ -73,7 +78,7 @@ export default function story(kiddo) {
       c.el.style.setProperty("--show", Math.min(clamp((vh * 0.7 - r.top) / (vh * 0.7)), out).toFixed(3));
       const lit = clamp((vh - r.top) / (vh * 0.85)) * c.words.length;
       c.words.forEach((word, i) => word.classList.toggle("lit", i < lit));
-      if (r.top <= vh / 2 && r.bottom > vh / 2) next = c;
+      if (!atFooter && r.top <= vh / 2 && r.bottom > vh / 2) next = c;
     });
     if (next && next !== active) next.moved = performance.now(); // its first move comes EVERY ms after it arrives
     active = next;
