@@ -162,49 +162,6 @@
 
 - company: "Wells Fargo"
   round: "HackerRank"
-  techstack: ["Java", "DSA", "Loops", "Modulo"]
-  question: "FizzBuzz"
-  problem: |
-    Write a program that prints the numbers from `1` to `n`, one per line, with these substitutions:
-
-    - If the number is divisible by **3**, print `Fizz` instead of the number.
-    - If the number is divisible by **5**, print `Buzz` instead of the number.
-    - If the number is divisible by **both 3 and 5**, print `FizzBuzz` instead of the number.
-    - Otherwise, print the number itself.
-
-    The version solved in the session used `n = 100`, printing to standard output.
-  example: |
-    Input: `n = 15`
-
-    Output:
-
-    ```text
-    1
-    2
-    Fizz
-    4
-    Buzz
-    Fizz
-    7
-    8
-    Fizz
-    Buzz
-    11
-    Fizz
-    13
-    14
-    FizzBuzz
-    ```
-  note: |
-    Difficulty: Easy. Edge cases to consider: `n = 1` (no substitutions), numbers divisible by both 3 and 5 (15, 30, 45), and large `n` (use efficient printing).
-  links:
-    - text: "HackerRank - FizzBuzz (Java)"
-      url: "https://www.hackerrank.com/challenges/fizzbuzz/problem"
-    - text: "LeetCode 412 - Fizz Buzz"
-      url: "https://leetcode.com/problems/fizz-buzz/"
-
-- company: "Wells Fargo"
-  round: "HackerRank"
   techstack: ["Java", "DSA", "Hash Table", "Array"]
   question: "Message Delivery System"
   problem: |
