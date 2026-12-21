@@ -117,6 +117,15 @@ that *reads* these values, but can't create the accounts or hold the credentials
    confirm it's on. You only need custom events for what that doesn't cover:
    same-origin actions like a `mailto:`/`tel:` click (not "outbound" in GA4's
    eyes) or a JS form submission that doesn't navigate the page.
+   On this site the custom events are `contact_click` and
+   `contact_form_submit`, plus `section_view` (a `/life/` chapter reached,
+   param `section_name`), `video_open` (a YouTube card opened, params
+   `video_title` and `video_url`), `game_open` (param `game_name`) and
+   `kiddo_open`. Event counts show in Reports → Engagement → Events straight
+   away; to break one down by its parameter, register the parameter under
+   Admin → Custom definitions → Custom dimensions (event scope). Hits are only
+   sent from the live domain, so local previews and test runs stay out of the
+   data.
 5. Real data takes a little while to populate and a bit longer to become
    statistically meaningful — don't judge it from the first day.
 
@@ -206,7 +215,8 @@ Skip this part if the site you're applying this playbook to isn't Jekyll — Par
   exactly the duplicate-tag trap from the "How this was verified" section above.
 - `google_analytics` in `_config.yml` and `_includes/analytics.html` on this repo
   hold the GA4 wiring: paste a real Measurement ID into `_config.yml` and it goes
-  live sitewide with no other changes.
+  live sitewide with no other changes. The snippet switches the property off on
+  any host other than `site.url`, so test it on the live domain, not localhost.
 - Telling search engines about changes: the `<key>.txt` file at the root and
   `.github/workflows/indexnow.yml` submit every sitemap URL to IndexNow (Bing,
   Yandex, Seznam, Naver, Yep and others) after each publish to `main`. Google is

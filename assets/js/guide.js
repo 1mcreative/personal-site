@@ -141,6 +141,8 @@ function hop() {
   btn.classList.remove("is-hop"); void btn.offsetWidth; btn.classList.add("is-hop");
 }
 function setOpen(open) {
+  // Only the closed-to-open step counts; repeated pokes call this again while it is already open.
+  if (open && !panel.classList.contains("is-open") && typeof gtag === "function") gtag("event", "kiddo_open");
   clearInterval(typing); clearTimeout(hideT); wrap.classList.remove("is-talking");
   panel.classList.toggle("is-open", open);
   panel.hidden = !open;

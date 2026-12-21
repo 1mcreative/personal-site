@@ -45,4 +45,23 @@
   );
 
   sections.forEach(function (section) { observer.observe(section); });
+
+  // Analytics: one section_view per section per visit, once the section
+  // crosses the middle of the screen. A thin band down the middle, not a
+  // percentage of the section, so a section taller than the screen still counts.
+  if (typeof gtag === "function") {
+    var seen = {};
+    var spy = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          var id = entry.target.id;
+          if (!entry.isIntersecting || seen[id]) return;
+          seen[id] = true;
+          gtag("event", "section_view", { section_name: id });
+        });
+      },
+      { rootMargin: "-45% 0px -45% 0px" }
+    );
+    sections.forEach(function (section) { spy.observe(section); });
+  }
 })();
