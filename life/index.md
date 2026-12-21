@@ -14,10 +14,14 @@ permalink: /life/
   <canvas class="life-hero-canvas"></canvas>
 </div>
 
+<!-- The line under the heading starts as the sentence below (what no-JS and reduced-motion visitors keep);
+     assets/js/life-line.js steps through data-lines first, then rests on it again. -->
 <div class="life-hero-inner">
-  <h1>Outside of work</h1>
-  <p>Mostly Instagram. Occasionally something weirder.</p>
-  <span class="life-scroll" aria-hidden="true">Scroll ↓</span>
+  <div class="life-hero-copy">
+    <h1 class="life-title">{% include hero-words.html text="Outside of&nbsp;work" %}</h1>
+    <p class="life-line" data-lines="I judge restaurants.|I post cat memes.|I try to vlog.|I edit dance covers.|I collect places."><span class="life-line-text">{% include hero-words.html text="Mostly Instagram. Occasionally something weirder." %}</span></p>
+    <span class="life-scroll" aria-hidden="true">Fall in<svg viewBox="0 0 14 18" fill="none"><path d="M7 1v15M1.5 10.5 7 16l5.5-5.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+  </div>
 </div>
 
 {% include section-nav.html %}
@@ -194,7 +198,7 @@ permalink: /life/
         <p class="chapter-eyebrow">YouTube</p>
         <h3 class="chapter-title">The edit desk.</h3>
         <div class="chapter-voice"><span class="star-slot" data-star-slot aria-hidden="true"></span><p class="chapter-says" data-says>Not Bhavesh's channel, this one. It's Kartik Bansal's, and Bhavesh edited these dance covers for him.</p></div>
-        {% include profile-line.html handle="kartikbansal9289" name="Kartik Bansal" rel="noopener" picture="https://yt3.googleusercontent.com/ytc/AIdro_mWWDge4iWGWf7Ml2A-tz3dBAndzY0--U7-AaqE5jvmofRM" cta="Kartik's channel" %}
+        {% include profile-line.html name="Edit project" meta="Dance covers · Video editing" %}
       </div>
       <div class="video-grid reel" data-reel>
       <a class="video-card" href="https://www.youtube.com/watch?v=h2J2uv1jSXg" rel="noopener" target="_blank">

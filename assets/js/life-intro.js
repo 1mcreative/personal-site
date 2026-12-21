@@ -78,6 +78,7 @@
         if (h1) h1.classList.add("is-visible");
         if (p) p.classList.add("is-visible");
         if (sectionNav) sectionNav.classList.add("is-visible");
+        document.dispatchEvent(new Event("life:hero-in")); // life-line.js starts its first swap from here
       }],
       [STAGGER_MS, function () {
         if (navLinks[0]) navLinks[0].classList.add("is-visible");

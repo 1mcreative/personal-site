@@ -77,8 +77,11 @@ sitemap: false
   <main id="main">
     <div class="life-hero" aria-hidden="true"><canvas class="life-hero-canvas"></canvas></div>
     <div class="life-hero-inner">
-      <h1>Your heading</h1>
-      <p>A short line under it.</p>
+      <div class="life-hero-copy">
+        <h1 class="life-title">{% include hero-words.html text="Your heading" %}</h1>
+        <p class="life-line" data-lines="A first line.|A second line."><span class="life-line-text">{% include hero-words.html text="A short line under it." %}</span></p>
+        <span class="life-scroll" aria-hidden="true">Scroll<svg viewBox="0 0 14 18" fill="none"><path d="M7 1v15M1.5 10.5 7 16l5.5-5.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      </div>
     </div>
     {% include section-nav.html %}
   </main>
@@ -184,7 +187,7 @@ sitemap: false
     "black-hole-lite": { theme: "theme-personal", html: hero, js: "black-hole-lite.js", webgpu: true },
     "black-hole": { theme: "theme-personal", html: hero, js: "black-hole.js", webgpu: true },
     "accretion-disc": { theme: "theme-personal", html: hero, js: "accretion-disc.js" },
-    "life-intro": { theme: "theme-personal js-intro", tpl: "demo-life-intro", js: ["black-hole-lite.js", "life-intro.js"] },
+    "life-intro": { theme: "theme-personal js-intro", tpl: "demo-life-intro", js: ["black-hole-lite.js", "life-line.js", "life-intro.js"] },
     "globe-zoom": { theme: "theme-home", tpl: "demo-globe-zoom", js: ["globe.js"], after: zoomToMarker },
     "status-dock": { theme: "theme-home", tpl: "demo-status-dock", setup: dockOnly, js: ["hero.js", "geo-locate.js", "weather.js", "distance.js", "status-dock.js"], after: introDone },
     "glass-nav": { theme: "theme-professional", tpl: "demo-glass-nav", setup: linksOff, js: ["nav-autohide.js"] },
