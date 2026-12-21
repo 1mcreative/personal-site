@@ -63,6 +63,9 @@
      for all four weights. Preload only the two faces the first view uses. -->
 <link rel="preload" href="{{ '/assets/fonts/fraunces-latin.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="{{ '/assets/fonts/inter-latin.woff2' | relative_url }}" as="font" type="font/woff2" crossorigin>
+<!-- guide.js (end of body) imports blob.js, so without this the browser only finds blob.js
+     after guide.js has downloaded: a two-step chain. Fetching it now makes them parallel. -->
+<link rel="modulepreload" href="{{ '/assets/third-party/blobatar/blob.js' | relative_url }}">
 <link rel="stylesheet" href="{{ '/assets/css/tokens.css' | relative_url }}">
 <link rel="stylesheet" href="{{ '/assets/third-party/blobatar/motion.css' | relative_url }}">
 {% if page.layout %}<link rel="stylesheet" href="{{ '/assets/css/' | append: page.layout | append: '.css' | relative_url }}">{% endif %}
