@@ -34,6 +34,13 @@
     "life-line: words() no longer matches hero-words.html"
   );
 
+  // An unseen copy of the resting sentence, the longest one, in the same grid cell: the box
+  // keeps its size at any width or font, so the cue below never moves as sentences swap.
+  var ghost = slot.cloneNode(true);
+  ghost.className = "life-line-ghost";
+  ghost.setAttribute("aria-hidden", "true");
+  line.appendChild(ghost);
+
   // Screen readers get the resting sentence once; the moving copy is decoration.
   var sr = document.createElement("span");
   sr.className = "sr-only";
