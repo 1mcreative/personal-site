@@ -86,17 +86,16 @@ body.theme-personal {
    life-intro.js and black-hole-lite.js) now animates the disk's own
    visual radius inside the shader instead — this element just holds the
    canvas at its real, constant size throughout. */
+/* The headline and line only fade here; their words move themselves (.hw, below). */
 .theme-personal.js-intro .life-hero-inner h1,
 .theme-personal.js-intro .life-hero-inner p {
   opacity: 0;
-  transform: translateY(10px);
-  transition: opacity 0.55s var(--ease), transform 0.55s var(--ease);
+  transition: opacity 0.4s var(--ease);
 }
 
 .theme-personal.js-intro .life-hero-inner h1.is-visible,
 .theme-personal.js-intro .life-hero-inner p.is-visible {
   opacity: 1;
-  transform: translateY(0);
 }
 
 /* .site-header needs its own fade-in-from-below, same as h1/p above, but it
@@ -178,6 +177,7 @@ body.theme-personal {
 
   .theme-personal.js-intro .life-hero-inner h1,
   .theme-personal.js-intro .life-hero-inner p,
+  .theme-personal.js-intro .life-hero-inner .life-scroll,
   .theme-personal.js-intro .site-header,
   .theme-personal.js-intro .life-section,
   .theme-personal.js-intro .section-nav,
@@ -392,54 +392,159 @@ body.theme-personal {
   pointer-events: none;
 }
 
-/* The hero's words, in normal flow over the black hole above. */
-/* Top-aligned, not centered: the black hole's camera looks straight at
-   the disk with no vertical offset, so its bright ring/disk crossing sits
-   at a roughly constant FRACTION of viewport height (~32%-70%, verified
-   at both 450px and 900px tall) regardless of absolute size — centering
-   the text put it directly on the busiest, highest-contrast-against-itself
-   part of the render. `max(7.5rem, 15vh)` keeps the text in the calm
-   upper band on both short and tall viewports (a fixed rem alone cleared
-   it on a 900px-tall desktop but crept back toward the ring on a shorter
-   one, since the ring's own position scales with height and a fixed
-   offset doesn't). */
+/* The hero's words, in normal flow over the black hole above.
+   Left-aligned and big. The black hole sits right of centre at every size, so
+   the words take the dark side and the screen reads as one composition, not a
+   caption laid over a picture. The box breaks out of the 780px reading column
+   (the same trick .life-hero uses) so the words start where the chapters' copy
+   does, clear of the side nav.
+   Top-aligned, not centred: the camera looks straight at the disk, so its
+   bright ring crosses at a roughly constant FRACTION of the height (~32%-70%,
+   checked at 450px and 900px tall); centred words landed on the busiest part
+   of the render. max(6.5rem, 14vh) keeps them in the calm upper band on short
+   and tall windows alike (a fixed rem alone crept toward the ring on a short one).
+   overflow-x: clip, not hidden: it stops the soft shadow behind the words from
+   widening the page (the body is the scroll box) without making a scroll box. */
 .theme-personal .life-hero-inner {
+  box-sizing: border-box;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
   min-height: 100vh;
   min-height: 100svh;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  text-align: center;
-  padding: max(7.5rem, 15vh) var(--space-3) var(--space-4);
-  padding: max(7.5rem, 15svh) var(--space-3) var(--space-4);
+  align-items: flex-start;
+  overflow-x: clip;
+  padding: max(6.5rem, 14vh) var(--space-3) var(--space-4) max(var(--nav-clearance), 7vw);
+  padding: max(6.5rem, 14svh) var(--space-3) var(--space-4) max(var(--nav-clearance), 7vw);
 }
 
-/* Belt-and-suspenders alongside the positioning above: a subtle backdrop
-   pill per line (same technique as home.css's .hero-sub-text), so text
-   stays readable even if a future camera/aspect-ratio tweak shifts the
-   ring back under it. */
-.theme-personal .life-hero-inner h1,
-.theme-personal .life-hero-inner > p {
+.theme-personal .life-hero-copy {
+  position: relative;
+  isolation: isolate;
+  max-width: 100%;
+}
+
+/* A soft pool of dark behind the words, not a box. The bright disk can drift
+   under them at some sizes (tablet portrait most of all) and this keeps them
+   readable without drawing an edge. */
+.theme-personal .life-hero-copy::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -30% -42% -34% -34%;
+  background: radial-gradient(closest-side, rgba(3, 5, 8, 0.82), rgba(3, 5, 8, 0.64) 58%, transparent);
+  pointer-events: none;
+}
+
+/* Always two lines, "Outside / of work". The whole headline is 5.9em wide in Fraunces
+   at 96px (6.8em at 54px) and 7.7em in the fallback serif, so a 5em cap forces the
+   wrap in both; the no-break space in "of work" (life/index.md) keeps it from
+   splitting as "Outside of / work" where text-wrap: balance isn't supported. A 6em
+   cap only wrapped the fallback: real Fraunces fit on one line from about 1024px up,
+   by 0.1em. */
+.theme-personal .life-title {
+  max-width: 5em;
+  margin: 0;
+  font-size: clamp(3.4rem, min(8.6vw, 17vh), 6rem);
+  font-size: clamp(3.4rem, min(8.6vw, 17svh), 6rem);
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.6), 0 2px 30px rgba(0, 0, 0, 0.7), 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+/* The line under it. min-height holds two lines (three on the narrowest
+   phones, where the resting sentence wraps to three) so the cue below never
+   jumps as life-line.js swaps sentences of different lengths. */
+.theme-personal .life-line {
+  --base: 320ms;
+  /* A set width, not only a cap: the copy block is as wide as its widest child, so with a cap
+     alone it followed the sentence on show (480px for a short one, 571px for the resting one)
+     and the dark pool behind the words stepped wider once, at the last swap. */
+  width: 17em;
+  max-width: 100%;
+  min-height: 2.5em;
+  margin: clamp(0.9rem, 2.2vh, 1.5rem) 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 0.9rem + 1.6vw, 2.1rem);
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.25;
+  /* A lighter tint of the accent: on the tablet and narrow-phone sizes the bright disk
+     can pass behind this line, and the plain accent is too close to it in brightness. */
+  color: color-mix(in srgb, var(--accent) 70%, #fff);
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.85), 0 0 10px rgba(0, 0, 0, 0.85), 0 2px 22px rgba(0, 0, 0, 0.8);
+}
+
+/* One authored moment: each word is pulled out of the black hole (stretched
+   toward it, blurred) and settles, left to right. life-line.js sends the
+   line's words back the way they came before swapping a sentence, nearest the
+   hole first. They stay visible by default; only .is-visible starts the motion,
+   so a failed script leaves plain words behind the existing fade-in failsafe. */
+.theme-personal .hw {
   display: inline-block;
-  background: color-mix(in srgb, var(--surface) 40%, transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  border-radius: var(--radius);
+  transform-origin: 0 60%;
 }
 
-.theme-personal .life-hero-inner h1 {
-  font-size: clamp(1.9rem, 4vw, 2.5rem);
-  padding: 0.2em 0.5em;
-  text-shadow: 0 2px 28px rgba(0, 0, 0, 0.85), 0 1px 3px rgba(0, 0, 0, 0.9);
+@keyframes life-word-in {
+  from {
+    opacity: 0;
+    transform: translateX(3.2rem) scaleX(2.8);
+    filter: blur(10px);
+  }
 }
 
-.theme-personal .life-hero-inner > p {
-  margin: var(--space-1) auto 0;
-  max-width: 480px;
-  padding: 0.3em 0.7em;
-  color: var(--text);
-  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.85), 0 1px 3px rgba(0, 0, 0, 0.9);
+@keyframes life-word-out {
+  to {
+    opacity: 0;
+    transform: translateX(4.5rem) scaleX(3.2);
+    filter: blur(12px);
+  }
+}
+
+.theme-personal.js-intro .life-hero-copy h1.is-visible .hw,
+.theme-personal.js-intro .life-hero-copy p.is-visible .hw {
+  animation: life-word-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(var(--base, 0ms) + var(--i, 0) * 95ms);
+}
+
+.theme-personal.js-intro .life-hero-copy p.is-visible .hw.is-out {
+  animation: life-word-out 0.45s cubic-bezier(0.5, 0, 0.9, 0.4) forwards;
+  animation-delay: calc(var(--o, 0) * 55ms);
+}
+
+@media (max-width: 799px) {
+  .theme-personal .life-hero-inner {
+    padding-left: 60px;
+  }
+}
+
+@media (max-width: 380px) {
+  .theme-personal .life-line {
+    min-height: 3.75em;
+  }
+}
+
+/* The header wraps to three rows on the narrowest phones (about 114px tall). */
+@media (max-width: 339px) {
+  .theme-personal .life-hero-inner {
+    padding-top: 9rem;
+  }
+}
+
+@media (max-height: 520px) {
+  .theme-personal .life-hero-inner {
+    padding-top: max(5.25rem, 14svh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-personal .hw,
+  .theme-personal .life-scroll svg {
+    animation: none !important;
+  }
 }
 
 
@@ -823,18 +928,19 @@ body.theme-personal {
   transition: color var(--speed) var(--ease);
 }
 
-.theme-personal .profile-line:hover,
-.theme-personal .profile-line:focus-visible {
+/* a.profile-line: the label with no link (.profile-line-static) must not react like one. */
+.theme-personal a.profile-line:hover,
+.theme-personal a.profile-line:focus-visible {
   text-decoration: none;
 }
 
-.theme-personal .profile-line:hover .profile-line-avatar,
-.theme-personal .profile-line:focus-visible .profile-line-avatar {
+.theme-personal a.profile-line:hover .profile-line-avatar,
+.theme-personal a.profile-line:focus-visible .profile-line-avatar {
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-.theme-personal .profile-line:hover .profile-line-meta,
-.theme-personal .profile-line:focus-visible .profile-line-meta {
+.theme-personal a.profile-line:hover .profile-line-meta,
+.theme-personal a.profile-line:focus-visible .profile-line-meta {
   color: var(--accent);
 }
 
@@ -1993,15 +2099,39 @@ body.theme-personal {
   justify-self: center;
 }
 
-/* The scroll cue under the hero line. */
+/* The cue under the hero line. The arrow bobs six times, then rests: a loop
+   that never stopped would keep running long after anyone scrolled away. */
 .theme-personal .life-scroll {
-  display: block;
-  margin-top: var(--space-4);
-  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: var(--space-3);
+  /* Lighter than plain --muted: a thin bright ring line can pass behind it on phones. */
+  color: color-mix(in srgb, var(--muted) 65%, #fff);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.85), 0 0 10px rgba(0, 0, 0, 0.85);
+}
+
+.theme-personal .life-scroll svg {
+  width: 14px;
+  height: 18px;
+  animation: life-fall 1.8s ease-in-out 6;
+}
+
+@keyframes life-fall {
+  0%,
+  100% {
+    transform: translateY(-2px);
+    opacity: 0.5;
+  }
+
+  50% {
+    transform: translateY(4px);
+    opacity: 1;
+  }
 }
 
 .theme-personal.js-intro .life-hero-inner .life-scroll {
@@ -2011,6 +2141,12 @@ body.theme-personal {
 
 .theme-personal.js-intro .life-hero-inner p.is-visible ~ .life-scroll {
   opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-personal.js-intro .life-hero-inner .life-scroll {
+    opacity: 1;
+  }
 }
 
 /* The comet, and Kiddo stepping aside for it. */

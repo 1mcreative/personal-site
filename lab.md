@@ -3669,7 +3669,7 @@ function goToLife() {
       <div class="lab-card-head">
         <h3>Life Intro</h3>
       </div>
-      <p class="lab-card-desc">How <code>/life/</code> loads: a black screen, then the black hole grows out of its own center, followed by the nav, the heading, and the side nav's icons one at a time. The grow waits for the black hole's first real frame instead of a guessed timer, because that first frame can take anywhere from a few hundred milliseconds to several seconds depending on the graphics card. If anything stalls, a CSS-only failsafe shows the page after six seconds anyway.</p>
+      <p class="lab-card-desc">How <code>/life/</code> loads: a black screen, then the black hole grows out of its own center, followed by the nav, the heading, and the side nav's icons one at a time. The heading's words are pulled out of the black hole one by one, and the line under it tries a few sentences the same way before it settles on the real one (that part is <code>life-line.js</code>, loaded before <code>life-intro.js</code>). The grow waits for the black hole's first real frame instead of a guessed timer, because that first frame can take anywhere from a few hundred milliseconds to several seconds depending on the graphics card. If anything stalls, a CSS-only failsafe shows the page after six seconds anyway.</p>
       <div class="lab-demo lab-demo-dark" style="padding:0; min-height:360px;" data-demo-id="life-intro">
         <template data-demo-template="life-intro">
           <iframe src="/lab-frame.html?demo=life-intro" style="width:100%; height:360px; border:0; display:block;" title="Life Intro demo"></iframe>
@@ -3682,6 +3682,7 @@ function goToLife() {
       <p class="lab-code-note">Press Start to watch it with placeholder text, or see the real one on <a href="/life/">/life/</a>. Without WebGPU the black hole is skipped, and the rest plays after a short wait.</p>
       <div class="lab-card-actions">
         <button class="lab-copy-btn" data-copy-url="/assets/js/life-intro.js">Copy JS</button>
+        <button class="lab-copy-btn" data-copy-url="/assets/js/life-line.js">Copy line JS</button>
       </div>
     </div>
   </div>
