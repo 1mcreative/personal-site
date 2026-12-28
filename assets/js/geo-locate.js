@@ -59,6 +59,7 @@
           lon: geo.longitude,
           city: geo.city || null,
           countryCode: geo.country_code || null,
+          state: geo.region_code || null, // the New Year countdown speaks the state's language in India
           prefersImperial: prefersImperial(geo.country_code),
           source: "ip",
         });

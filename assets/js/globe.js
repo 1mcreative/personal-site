@@ -517,6 +517,7 @@
 
   var raf = 0, lastT = 0;
   function loop(t) {
+    if (document.body.classList.contains("ny-open")) { lastT = t; raf = requestAnimationFrame(loop); return; } // covered by the New Year countdown
     var dt = lastT ? (t - lastT) / 1000 : 0;
     lastT = t;
     if (focusPhase) {
