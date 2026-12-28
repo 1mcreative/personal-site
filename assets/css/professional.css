@@ -39,7 +39,65 @@
   color: var(--text);
 }
 
-/* Galaxy button — moved here from the homepage hero, in the nav bar instead
+/* Venom button: the "The Chaos" link in the nav (assets/js/venom-button.js).
+   This is the whole pill on its own: a still black lacquer one, which is what
+   shows without WebGL or with reduced motion. Once the script is drawing,
+   .is-live hands the body over to its canvases, which overhang the pill and
+   never take clicks. */
+.venom-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 1.35rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #1c1c1f, #020203 42%, #010101);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1.5px 0 rgba(255, 255, 255, 0.22), 0 9px 14px -7px rgba(0, 0, 0, 0.55);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.venom-button.is-live {
+  background: none;
+  box-shadow: none;
+}
+
+.venom-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.venom-label {
+  position: relative;
+  z-index: 1;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.75);
+}
+
+.venom-goo,
+.venom-hand {
+  position: absolute;
+  pointer-events: none;
+}
+
+.venom-hand {
+  z-index: 2;
+}
+
+/* The drawn glove is the pointer while the goo can sense it. */
+.venom-gloved,
+.venom-gloved * {
+  cursor: none !important;
+}
+
+/* Galaxy button: no longer in the nav (the venom button above replaced it).
+   Kept for its Component Lab card.
+   Moved here from the homepage hero, in the nav bar instead
    of the plain "The Chaos" keycap-btn it replaces. Structurally identical to
    the hero version (see git history for the full port writeup): one
    --active custom property every child reads, a genuinely 3D-tilted star
