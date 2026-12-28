@@ -237,7 +237,7 @@ main#main,
 
 /* Legibility floor for text sitting directly on the glass pill (the brand
    mark, and any plain-text nav link with no button backing of its own —
-   .offset-btn/.galaxy-button already paint their own solid/near-solid
+   .offset-btn/.venom-button already paint their own solid/near-solid
    fill, so they don't need this). A blurred text-shadow halo here read as
    exactly what it was — a dark glow stamped behind the letters to force
    contrast — per direct "it looks bad" feedback. A thin, crisp stroke
@@ -247,7 +247,7 @@ main#main,
    page's own --bg, is what guarantees contrast against literally
    anything behind the clear glass. */
 .brand,
-.site-header nav a:not(.offset-btn):not(.galaxy-button),
+.site-header nav a:not(.offset-btn):not(.venom-button),
 .lab-header nav a {
   -webkit-text-stroke: 0.6px var(--bg);
   paint-order: stroke fill;
@@ -263,17 +263,17 @@ a.switch-side {
    about height; these were already wide enough) so the look stays "text
    link," not "button." align-items: center on .site-header nav (above)
    keeps the taller link vertically centered next to its siblings.
-   :not(.galaxy-button) excludes the galaxy button, which is itself an <a>
-   here but sizes its own tap target via .galaxy-btn-face's min-height —
-   this padding would otherwise stack on top of that.
+   :not(.venom-button) excludes the venom button, which is itself an <a>
+   here but sizes its own tap target (min-height), so this padding would
+   otherwise replace its own.
    :not(.offset-btn) added when merging page/life: /life/'s own nav uses
-   .offset-btn (not .galaxy-button) for its cross-link, and this rule's
+   .offset-btn (not the venom button) for its cross-link, and this rule's
    `padding: 0.65rem 0` fully overrides all four sides — it was silently
    zeroing out .offset-btn's own horizontal padding (0.5rem 1.1rem),
    collapsing the button to ~44px wide with the label crammed against its
    dashed border. Confirmed via computed style before and after this fix,
    not just reasoned about: paddingLeft/Right read 0px beforehand. */
-.site-header nav a:not(.galaxy-button):not(.offset-btn),
+.site-header nav a:not(.venom-button):not(.offset-btn),
 .lab-header nav a {
   padding: 0.65rem 0;
 }
