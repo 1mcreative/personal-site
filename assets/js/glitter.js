@@ -188,6 +188,7 @@
   }
 
   function loop(t) {
+    if (document.body.classList.contains("ny-open")) { lastT = t; rafId = requestAnimationFrame(loop); return; } // covered by the New Year countdown
     var deltaSec = (t - lastT) / 1000;
     lastT = t;
     drawFrame(deltaSec);

@@ -1458,6 +1458,58 @@ html.is-leaving .site-guide {
   white-space: nowrap;
 }
 
+/* New Year countdown (assets/js/newyear/home.js adds it from Dec 26 to Jan 1).
+   It shares the copyright's row; on a phone, where the game button has the other
+   half, it takes the copyright's place. Dark on a white page, because it opens
+   onto a night sky. */
+.hero-newyear { /* the padding makes it 44px to tap without looking bigger */
+  margin: -9px 0 -9px 0.75rem;
+  padding: 9px 0;
+  border: 0;
+  background: none;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.hero-newyear span {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  padding: 0.42em 0.95em;
+  border-radius: 999px;
+  background: #1d1233;
+  color: #ffd27a;
+  font: 600 0.8rem/1.2 var(--font-body);
+  font-variant-numeric: tabular-nums;
+}
+.has-newyear { z-index: 2; bottom: calc(var(--space-2) - 3px); }
+.hero-newyear:hover span { background: #2c1a4d; }
+.hero-newyear:focus-visible { outline: 0; }
+.hero-newyear:focus-visible span { outline: 2px solid var(--accent); outline-offset: 3px; }
+/* A glint now and then says it can be opened. */
+.hero-newyear span::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 244, 214, 0.5), transparent);
+  transform: translateX(-120%);
+  animation: ny-glint 6s ease-in-out 3s infinite;
+}
+@keyframes ny-glint { 0%, 75% { transform: translateX(-120%); } 100% { transform: translateX(280%); } }
+.ny-open > :not(.ny) { visibility: hidden; }
+
+@media (max-width: 640px) {
+  .has-newyear .hero-copyright-text { display: none; }
+  .hero-newyear { margin-left: 0; }
+}
+@media (max-width: 340px) {
+  .hero-newyear { margin-block: -11px; padding-block: 11px; }
+  .hero-newyear span { padding-inline: 0.7em; font-size: 0.72rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-newyear span::after { animation: none; }
+}
+
 /* Status dock — top-left, the one hero corner nothing else claims
    (.page-corner/.portal-orb, both deprecated, used to own top-right;
    .spotlight-text sits top-right on desktop; .hero-copyright/.scroll-cue
