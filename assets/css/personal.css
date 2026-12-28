@@ -1116,33 +1116,34 @@ body.theme-personal {
   box-shadow: 0 14px 32px -6px rgba(0, 0, 0, 0.55), 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
-/* Hover metadata hook — direct request: hovering a photo should surface
-   its location/date without opening it. Deliberately short (never the full
-   caption, which belongs to the lightbox's own info panel) and decorative
-   only (aria-hidden; the real accessible text is the lightbox's info panel
-   and the image's own alt), matching this site's existing "a hook, not a
-   report" convention for hover reveals (e.g. .hero-status-detail). Gated
-   to hover-capable pointers the same way spotlight-text/video-hover.js
-   already are — a touch tap has no hover to show this in, and goes
-   straight to the lightbox instead. Layered after .photo-slide-scrim in
-   the markup so it paints above that gradient with no z-index needed. */
-@media (hover: hover) {
+/* Location and date inside the card, the same label as .ig-feed-meta and .video-title.
+   Decorative (aria-hidden): the lightbox's info panel and the image's alt carry the text.
+   With a mouse it waits for hover; a finger has no hover, so on touch it is always there. */
+.theme-personal .photo-slide-meta {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 1.75rem 0.6rem 0.6rem;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.85), transparent);
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.72rem;
+  line-height: 1.3;
+  pointer-events: none;
+}
+
+.theme-personal .photo-slide-meta strong {
+  display: block;
+  margin-bottom: 0.2rem;
+  color: #fff;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* pointer: fine too, because some Android phones claim they can hover. */
+@media (hover: hover) and (pointer: fine) {
   .theme-personal .photo-slide-meta {
-    position: absolute;
-    inset: auto var(--space-2) var(--space-2) var(--space-2);
-    font-size: 0.78rem;
-    line-height: 1.4;
-    color: #fff;
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
     opacity: 0;
     transform: translateY(6px);
     transition: opacity var(--speed) var(--ease), transform var(--speed) var(--ease);
-    pointer-events: none;
-  }
-
-  .theme-personal .photo-slide-meta strong {
-    display: block;
-    font-weight: 600;
   }
 
   .theme-personal button.photo-slide:hover .photo-slide-meta,
@@ -1500,6 +1501,60 @@ body.theme-personal {
 
 .photo-modal-meta dd {
   margin: 0;
+}
+
+/* The toolbar's buttons are 44px on touch (tokens.css), so the panel sits higher. */
+@media (pointer: coarse) {
+  .photo-modal-info-panel {
+    bottom: 62px;
+  }
+}
+
+/* On a phone a wide photo is only about 200px tall, so the panel gets all the room between
+   the toolbar and the close button, and reads like the cards: caption, then one quiet line.
+   max-height covers a phone held sideways, where a tall photo is only about 150px wide. */
+@media (max-width: 640px), (max-height: 520px) {
+  .photo-modal-info-panel {
+    max-height: calc(100% - 104px);
+    padding: 0.7rem 0.9rem;
+  }
+
+  .photo-modal-caption {
+    margin-bottom: 0.25rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .photo-modal-meta {
+    display: block;
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 0.78rem;
+    line-height: 1.35;
+  }
+
+  /* Still read out by screen readers. */
+  .photo-modal-meta dt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .photo-modal-meta dd {
+    display: inline;
+  }
+
+  .photo-modal-meta dd + dt + dd::before {
+    content: " · ";
+  }
+}
+
+@media (max-width: 340px) {
+  .photo-modal-caption {
+    font-size: 0.8rem;
+  }
 }
 
 /* Video lightbox (assets/js/video-modal.js) — direct request: clicking a
@@ -1946,6 +2001,13 @@ body.theme-personal {
   font-weight: 600;
 }
 
+/* On touch the label below always names the place, so the chip would say it twice. */
+@media not all and (hover: hover) and (pointer: fine) {
+  .theme-personal .reel > .photo-slide[data-trip]:has(.photo-slide-meta strong)::before {
+    display: none;
+  }
+}
+
 /* The glass edge is drawn by the card itself, so its corners always match. The glint
    sits at --gx/--gy, where the comet is (story.js). */
 .theme-personal .reel > *::after {
@@ -2073,11 +2135,13 @@ body.theme-personal {
   font-size: 1.05rem;
 }
 
-.theme-personal.is-story .reel .ig-feed-meta {
+.theme-personal.is-story .reel .ig-feed-meta,
+.theme-personal.is-story .reel .photo-slide-meta {
   padding: 3rem 1rem 0.9rem;
 }
 
-.theme-personal.is-story .reel .ig-feed-caption {
+.theme-personal.is-story .reel .ig-feed-caption,
+.theme-personal.is-story .reel .photo-slide-meta strong {
   font-size: 0.95rem;
 }
 
