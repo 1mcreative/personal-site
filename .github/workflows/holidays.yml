@@ -1,0 +1,37 @@
+name: Refresh holidays
+
+# Public holidays and festivals for Kiddo's news on the homepage
+# (scripts/fetch-holidays.js, assets/js/sky-event.js). Daily, because
+# Moon-sighted dates like Eid can move a day at the last minute.
+on:
+  schedule:
+    # Off the hour, where GitHub delays or drops fewer runs.
+    - cron: "41 3 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+
+      - name: Fetch holidays
+        run: node scripts/fetch-holidays.js
+
+      # Its own branch with one fresh commit each run, for the same reasons as
+      # instagram-feed.yml: main needs a reviewed PR, and this never grows.
+      - name: Publish to the holidays-data branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cd assets/data/holidays
+          tree=$(for f in *.json; do printf '100644 blob %s\t%s\n' "$(git hash-object -w "$f")" "$f"; done | git mktree)
+          commit=$(git commit-tree "$tree" -m "Holiday data")
+          git push --force origin "$commit:refs/heads/holidays-data"
