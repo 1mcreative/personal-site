@@ -10,3 +10,6 @@ vendor/
 # GitHub Actions workflow to push refreshed tokens to Secrets, then
 # deleted — must never be committed even by accident.
 scripts/refreshed-tokens.json
+
+# Launch video working files (brag skill): large, and Jekyll would publish them.
+brag-output/
