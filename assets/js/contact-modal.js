@@ -58,6 +58,8 @@
     counter.textContent = message.value.length + " / " + message.maxLength;
   }
 
+  var usedStarter = "";
+
   function showStarters(topic) {
     var p = PROMPTS[topic];
     message.placeholder = p.hint;
@@ -67,7 +69,10 @@
       b.type = "button";
       b.textContent = text.trim();
       b.addEventListener("click", function () {
-        message.value = text + message.value;
+        // Swap out the last chip's text instead of stacking on top of it.
+        var typed = message.value.startsWith(usedStarter) ? message.value.slice(usedStarter.length) : message.value;
+        message.value = text + typed;
+        usedStarter = text;
         message.focus();
         message.setSelectionRange(message.value.length, message.value.length);
         updateCount();
@@ -213,6 +218,7 @@
     }
     if (prefill && prefill.message) {
       message.value = prefill.message;
+      starters.hidden = true; // already a full sentence, an opening line would garble it
       updateCount();
     }
     open();
