@@ -38,6 +38,7 @@ function start() {
   async function open(byItself) {
     if (host) return;
     const Audio = window.AudioContext || window.webkitAudioContext; audio = Audio ? new Audio() : null; if (audio) audio.resume().catch(() => {}); // here, while the tap on the pill still counts
+    try { navigator.audioSession.type = "playback"; } catch (e) {} // iPhones: play even with the side switch on silent, like a video does
     host = document.createElement("div"); host.className = "ny"; host.tabIndex = -1; host.setAttribute("role", "dialog"); host.setAttribute("aria-modal", "true"); host.setAttribute("aria-label", "New Year countdown");
     host.style.cssText = "position:fixed;inset:0;z-index:1000;background:#16130f"; // until its styles are in
     const from = pill.getBoundingClientRect(), at = `${from.left + from.width / 2}px ${from.top + from.height / 2}px`;
@@ -57,9 +58,9 @@ function start() {
     // that has not happened yet, any tap at all brings it in, on the beat (music.js follows the clock).
     if (audio) {
       let quiet = false; try { quiet = sessionStorage.getItem("ny-mute") === "1"; } catch (e) {}
-      music = createMusic(c.music, left, audio); music.mute(quiet); music.start(); voice();
+      music = createMusic(c.music, left, audio); music.mute(quiet); music.start().catch(() => {}); voice();
       const sound = button("", "ny-sound", () => { quiet = !quiet; music.mute(quiet); try { sessionStorage.setItem("ny-mute", quiet ? "1" : "0"); } catch (e) {} label(); });
-      const label = () => { const held = audio.state !== "running" && !quiet; sound.classList.toggle("is-held", held); sound.textContent = held ? "Tap for sound" : quiet ? "Unmute" : "Mute"; };
+      const label = () => { const held = audio.state !== "running" && !quiet; sound.classList.toggle("is-held", held); sound.textContent = held ? `${matchMedia("(hover: hover)").matches ? "Click" : "Tap"} anywhere for music` : quiet ? "Unmute" : "Mute"; };
       audio.onstatechange = label; label(); stage.tools.append(sound);
     }
     host.querySelectorAll(".ny-lang button").forEach((b) => b.addEventListener("click", () => music && voice()));
@@ -69,15 +70,23 @@ function start() {
     if (!host || shut) return; shut = true;
     try { sessionStorage.setItem("ny-seen", "1"); } catch (e) {}
     const old = host, end = () => { if (stage) stage.stop(); old.remove(); host = stage = null; shut = false; pill.focus({ preventScroll: true }); };
+    try { navigator.audioSession.type = "auto"; } catch (e) {}
     if (audio) { audio.onstatechange = null; if (music) music.stop(); else audio.close(); } music = audio = null;
     document.body.classList.remove("ny-open");
     const to = pill.getBoundingClientRect(), at = `${to.left + to.width / 2}px ${to.top + to.height / 2}px`;
     if (still) return end();
     old.animate({ clipPath: [`circle(150vmax at ${at})`, `circle(0 at ${at})`] }, { duration: 520, easing: "cubic-bezier(.5, 0, .2, 1)", fill: "forwards" }).finished.then(end, end);
   }
-  // The first tap or key anywhere wakes the sound. On the sound button itself it must not also mute it.
-  const wake = (e) => { if (!audio || audio.state === "running" || (e.target.closest && e.target.closest(".ny-close"))) return; audio.resume().catch(() => {}); if (e.target.closest && e.target.closest(".ny-sound") && e.target.textContent !== "Unmute") e.stopPropagation(); };
-  addEventListener("click", wake, true);
+  // The first tap or key anywhere wakes the sound. One press sends several events, so on the
+  // sound button the click that belongs to the waking press must not also mute it.
+  let woke = -1e4;
+  const wake = (e) => {
+    const on = (s) => e.target.closest && e.target.closest(s);
+    if (!audio || on(".ny-close")) return;
+    if (audio.state !== "running") { audio.resume().catch(() => {}); if (e.target.textContent !== "Unmute") woke = e.timeStamp; }
+    if (e.type === "click" && on(".ny-sound") && e.timeStamp - woke < 700) e.stopPropagation();
+  };
+  ["pointerdown", "pointerup", "touchend", "click"].forEach((n) => addEventListener(n, wake, { capture: true, passive: true }));
   document.addEventListener("visibilitychange", () => { if (audio) (document.hidden ? audio.suspend() : audio.resume()).catch(() => {}); }); // no music from a tab nobody is looking at
   pill.addEventListener("click", () => open(false));
   addEventListener("keydown", (e) => { if (!host) return; e.stopPropagation(); if (e.key === "Escape") close(); else wake(e); }, true);
